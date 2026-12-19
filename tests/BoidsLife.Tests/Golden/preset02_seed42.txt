@@ -1,4 +1,4 @@
-﻿# Golden regression for presets/02_typical.json, seed 42.
+# Golden regression for presets/02_typical.json, seed 42.
 # Regenerate intentionally after a model change with 20-tick checkpoints and six-decimal position rounding.
 preset=02_typical.json
 seed=42
@@ -10,4 +10,3 @@ tick,prey,predators,position_sha256
 60,91,4,2dfc3839c6840b297ad07a93833cca7734a804ccf48f22bd38bd27215365c035
 80,104,4,b7186524a128e953429e37d8c44781f6414283e2fad21fbeafcefd2cb7097841
 100,116,4,680b7a93af2297fda8e1b3e659fff1e66a63ce23ae9b93d788dc9c575dea376c
-
