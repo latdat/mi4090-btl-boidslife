@@ -1,0 +1,6 @@
+{
+  "PresetDirectory": "presets",
+  "ExportDirectory": "exports",
+  "DefaultPreset": "02_typical.json",
+  "SampleEveryTicks": 5
+}

@@ -1,0 +1,15 @@
+{
+  "Name": "03 Stress test (N = 1200)",
+  "Description": "1200 con mồi + 30 kẻ săn mồi trên lưới 200x200 ô để đo hiệu năng.",
+  "PreyCount": 1200,
+  "PredatorCount": 30,
+  "LifePattern": "Random",
+  "LifeDensity": 0.12,
+  "Params": {
+    "WorldWidth": 2000,
+    "WorldHeight": 2000,
+    "GridColumns": 200,
+    "GridRows": 200,
+    "MaxAgents": 4000
+  }
+}

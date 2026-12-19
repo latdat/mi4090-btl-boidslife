@@ -1,0 +1,14 @@
+{
+  // Nghiệm chuẩn: Block (Still Life) và Blinker (chu kỳ 2) của Game of Life, không có cá thể nào ăn cỏ.
+  "Name": "01 Nghiệm chuẩn",
+  "Description": "Block + Blinker: đối chiếu trực tiếp luật Conway (Block đứng yên, Blinker chu kỳ 2).",
+  "PreyCount": 0,
+  "PredatorCount": 0,
+  "LifePattern": "BlockAndBlinker",
+  "Params": {
+    "GridColumns": 30,
+    "GridRows": 20,
+    "LifeStepInterval": 30,
+    "GrassSeedPerStep": 0
+  }
+}

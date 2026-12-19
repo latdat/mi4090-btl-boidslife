@@ -1,0 +1,10 @@
+{
+  "Name": "04 Ca biên / suy biến",
+  "Description": "Không có cỏ và kẻ săn mồi chiếm đa số: kiểm tra ổn định số khi quần thể tuyệt chủng.",
+  "PreyCount": 10,
+  "PredatorCount": 40,
+  "LifePattern": "Empty",
+  "Params": {
+    "GrassSeedPerStep": 0
+  }
+}

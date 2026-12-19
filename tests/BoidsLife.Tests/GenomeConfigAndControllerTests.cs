@@ -1,0 +1,184 @@
+using BoidsLife.Core.Config;
+using BoidsLife.Core.Model;
+using BoidsLife.Core.Solver;
+
+namespace BoidsLife.Tests;
+
+[TestFixture]
+public class GenomeConfigAndControllerTests
+{
+    [Test(Description = "TC-12 Sau Mutate, maxSpeed luôn thuộc [50, 300] kể cả khi nguồn ngẫu nhiên ở cực trị")]
+    [TestCase(0.0)]
+    [TestCase(0.999999999)]
+    public void TC12_Mutate_KeepsGenesInsideValidRange(double extremeRandomValue)
+    {
+        Genome genome = Genome.Create(maxSpeed: 290, visionRadius: 150);
+        var stub = new FixedRandom(extremeRandomValue);
+
+        for (int i = 0; i < 200; i++)
+        {
+            genome = genome.Mutate(rate: 0.9, stub);
+        }
+
+        Assert.That(genome.MaxSpeed, Is.InRange(Genome.MinSpeed, Genome.MaxSpeedLimit));
+        Assert.That(genome.VisionRadius, Is.InRange(Genome.MinVision, Genome.MaxVision));
+        Assert.That(genome.Weights, Has.All.InRange(Genome.MinWeight, Genome.MaxWeight));
+    }
+
+    [Test]
+    public void Crossover_TakesEachGeneFromOneOfTheParents()
+    {
+        Genome fast = Genome.Create(250, 140);
+        Genome slow = Genome.Create(60, 40);
+
+        Genome child = fast.Crossover(slow, new FixedRandom(0.7));
+
+        Assert.That(child.MaxSpeed, Is.EqualTo(60));
+        Assert.That(child.VisionRadius, Is.EqualTo(40));
+    }
+
+    [Test(Description = "TC-14 JSON hỏng cú pháp ném CustomConfigException")]
+    public void TC14_MalformedPresetJson_ThrowsCustomConfigException()
+    {
+        Assert.Throws<CustomConfigException>(() => ConfigLoader.ParseScenario("{ \"Name\": "));
+    }
+
+    [Test]
+    public void Preset_WithOutOfRangeParameter_IsRejectedWithClearError()
+    {
+        const string json = "{ \"Params\": { \"Dt\": -1 } }";
+
+        var error = Assert.Throws<CustomConfigException>(() => ConfigLoader.ParseScenario(json));
+
+        Assert.That(error!.Message, Does.Contain("Dt"));
+    }
+
+    [Test]
+    public void Preset_WithUnknownField_IsRejected()
+    {
+        Assert.Throws<CustomConfigException>(() => ConfigLoader.ParseScenario("{ \"Nmae\": \"typo\" }"));
+    }
+
+    [Test]
+    public void AllShippedPresets_LoadAndBuildAWorld()
+    {
+        string presetDirectory = FindPresetDirectory();
+
+        foreach (string path in Directory.GetFiles(presetDirectory, "*.json"))
+        {
+            Scenario scenario = ConfigLoader.LoadScenario(path);
+            Assert.DoesNotThrow(() => WorldFactory.Build(scenario), path);
+        }
+    }
+
+    [Test]
+    public void Engine_NotifiesAttachedObserversEveryTick_UntilDetached()
+    {
+        var spy = new SpyObserver();
+        var engine = new SimulationEngine(WorldFactory.Build(new Scenario { PreyCount = 10, PredatorCount = 1 }));
+        engine.Attach(spy);
+
+        engine.StepTick();
+        engine.StepTick();
+        engine.Detach(spy);
+        engine.StepTick();
+
+        Assert.That(spy.Received.Select(s => s.Tick), Is.EqualTo(new[] { 1, 2 }));
+        Assert.That(spy.Received[0].PreyCount, Is.EqualTo(10).Within(2));
+    }
+
+    [Test]
+    public void Controller_Reset_RestoresInitialStateWithSameSeed()
+    {
+        var controller = new SimulationController(new Scenario { PreyCount = 30, PredatorCount = 2 });
+        var initial = controller.World.Agents.Select(a => a.Position).ToArray();
+        controller.Play();
+        controller.Advance(50);
+
+        controller.ResetSimulation();
+
+        Assert.That(controller.IsRunning, Is.False);
+        Assert.That(controller.World.Tick, Is.EqualTo(0));
+        Assert.That(controller.World.Agents.Select(a => a.Position), Is.EqualTo(initial));
+    }
+
+    [Test]
+    public void Controller_Advance_DoesNothingWhilePaused()
+    {
+        var controller = new SimulationController(new Scenario { PreyCount = 5, PredatorCount = 0 });
+
+        controller.Advance(10);
+
+        Assert.That(controller.World.Tick, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void Controller_UpdateParams_RejectsStructuralChangeAndKeepsOldParams()
+    {
+        var controller = new SimulationController(new Scenario());
+        SimParams original = controller.World.Params;
+
+        Assert.Throws<InvalidParameterException>(() => controller.UpdateParams(original with { WorldWidth = 900 }));
+        Assert.That(controller.World.Params, Is.EqualTo(original));
+    }
+
+    [Test]
+    public void Controller_UpdateParams_AppliesDynamicChange()
+    {
+        var controller = new SimulationController(new Scenario());
+
+        controller.UpdateParams(controller.World.Params with { WeightSeparation = 1234 });
+
+        Assert.That(controller.World.Params.WeightSeparation, Is.EqualTo(1234));
+        Assert.That(controller.Scenario.Params.WeightSeparation, Is.EqualTo(1234));
+    }
+
+    [Test]
+    public void Controller_SelectAgentAt_ReturnsNearestAgentWithinPickRadius()
+    {
+        var controller = new SimulationController(new Scenario { PreyCount = 0, PredatorCount = 0 });
+        controller.World.AddPrey(new Vector2D(300, 300), Vector2D.Zero);
+
+        Assert.That(controller.SelectAgentAt(new Vector2D(305, 300))?.Kind, Is.EqualTo(AgentKind.Prey));
+        Assert.That(controller.SelectAgentAt(new Vector2D(600, 600)), Is.Null);
+    }
+
+    [Test]
+    public void Controller_ExportCsv_WritesHeaderAndSampledRows()
+    {
+        var controller = new SimulationController(new Scenario { PreyCount = 10, PredatorCount = 1 }, sampleEveryTicks: 2);
+        controller.Play();
+        controller.Advance(10);
+        string path = Path.Combine(Path.GetTempPath(), $"boids-{Guid.NewGuid():N}.csv");
+
+        try
+        {
+            controller.ExportCsv(path);
+
+            string[] lines = File.ReadAllLines(path);
+            Assert.That(lines[0], Does.StartWith("tick,time_s,prey,predator"));
+            Assert.That(lines, Has.Length.EqualTo(1 + 5));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static string FindPresetDirectory()
+    {
+        string? directory = TestContext.CurrentContext.TestDirectory;
+        while (directory is not null)
+        {
+            string candidate = Path.Combine(directory, "presets");
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            directory = Path.GetDirectoryName(directory);
+        }
+
+        throw new DirectoryNotFoundException("Không tìm thấy thư mục presets.");
+    }
+}
