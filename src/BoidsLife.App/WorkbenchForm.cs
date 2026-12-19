@@ -53,8 +53,8 @@ internal sealed class WorkbenchForm : Form
         _inspector = new WorkbenchInspector();
         _exports = new WorkbenchExportActions(this, _controller, _canvas, ExportDirectory);
         BuildLayout();
-        SelectPresetInList(initialPath);
         WireEvents();
+        SelectPresetInList(initialPath);
         RefreshAll();
         _timer.Start();
     }
