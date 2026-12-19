@@ -81,6 +81,43 @@ public class GenomeConfigAndControllerTests
     }
 
     [Test]
+    public void Preset_SeedControlsInitialRandomState()
+    {
+        Scenario seedSeven = ConfigLoader.ParseScenario("{ \"Params\": { \"Seed\": 7 }, \"PreyCount\": 10, \"PredatorCount\": 1 }");
+        Scenario seedFortyTwo = ConfigLoader.ParseScenario("{ \"Params\": { \"Seed\": 42 }, \"PreyCount\": 10, \"PredatorCount\": 1 }");
+
+        Vector2D[] positionsSeven = WorldFactory.Build(seedSeven).Agents.Select(a => a.Position).ToArray();
+        Vector2D[] positionsFortyTwo = WorldFactory.Build(seedFortyTwo).Agents.Select(a => a.Position).ToArray();
+
+        Assert.That(positionsSeven, Is.Not.EqualTo(positionsFortyTwo));
+    }
+
+    [Test]
+    public void Preset_SameSeedProducesIdenticalInitialRandomState()
+    {
+        const string json = "{ \"Params\": { \"Seed\": 7 }, \"PreyCount\": 10, \"PredatorCount\": 1 }";
+        Scenario firstScenario = ConfigLoader.ParseScenario(json);
+        Scenario secondScenario = ConfigLoader.ParseScenario(json);
+
+        Vector2D[] firstPositions = WorldFactory.Build(firstScenario).Agents.Select(a => a.Position).ToArray();
+        Vector2D[] secondPositions = WorldFactory.Build(secondScenario).Agents.Select(a => a.Position).ToArray();
+
+        Assert.That(firstPositions, Is.EqualTo(secondPositions));
+    }
+
+    [Test]
+    public void Preset_SeedDefaultsTo42WhenMissing()
+    {
+        Assert.That(ConfigLoader.ParseScenario("{}").Params.Seed, Is.EqualTo(42));
+    }
+
+    [Test]
+    public void Preset_WithInvalidSeedType_IsRejectedWithCustomConfigException()
+    {
+        Assert.Throws<CustomConfigException>(() => ConfigLoader.ParseScenario("{ \"Params\": { \"Seed\": \"seven\" } }"));
+    }
+
+    [Test]
     public void AllShippedPresets_LoadAndBuildAWorld()
     {
         string presetDirectory = FindPresetDirectory();

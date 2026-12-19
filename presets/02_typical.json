@@ -1,6 +1,9 @@
 {
   "Name": "02 Kịch bản điển hình",
   "Description": "80 con mồi + 4 kẻ săn mồi; quan sát dao động quần thể kiểu Lotka-Volterra.",
+  "Params": {
+    "Seed": 42
+  },
   "PreyCount": 80,
   "PredatorCount": 4,
   "LifePattern": "Random",
