@@ -1,84 +1,101 @@
 # BoidsLife — Mô phỏng bầy đàn Boids & Conway's Game of Life
 
-Bài tập lớn MI4090 (Lập trình hướng đối tượng), nhánh C: hệ rời rạc.
-Hệ sinh thái 3 tầng: cỏ (lưới Game of Life) → con mồi (Boids, quy tắc Reynolds) → kẻ săn mồi, có tiến hóa gen.
+Bài tập lớn MI4090 (Lập trình hướng đối tượng), nhánh C: hệ rời rạc. Hệ sinh thái gồm cỏ (lưới Game of Life), con mồi (Boids theo quy tắc Reynolds) và kẻ săn mồi, có tiến hóa gen.
 
 ## Yêu cầu
 
-- Windows 10/11, .NET SDK 10.0 (`dotnet --version` ≥ 10.0). Giao diện dùng Windows Forms.
-- Lõi (`BoidsLife.Core`), test và benchmark chạy được trên mọi hệ điều hành có .NET 10.
+- Windows 10/11 và .NET SDK 10.0 (`dotnet --version` ≥ 10.0). Giao diện dùng Windows Forms.
+- Core, test và benchmark chạy headless trên hệ điều hành có .NET 10.
 
-## Build, chạy, test (Clean-room)
+## Build, chạy, test và benchmark
 
 ```powershell
-dotnet build BoidsLife.sln -c Release                         # biên dịch toàn bộ
-dotnet run --project src/BoidsLife.App -c Release             # mở Workbench
-dotnet test tests/BoidsLife.Tests -c Release                  # 33 test, tách UI, chạy headless
-dotnet run --project src/BoidsLife.Bench -c Release -- benchmark 200 bench/benchmark.csv
+dotnet build BoidsLife.sln -c Release
+dotnet run --project src/BoidsLife.App -c Release
+dotnet test tests/BoidsLife.Tests -c Release                  # 57 test
+dotnet run --project src/BoidsLife.Bench -c Release -- benchmark 50 bench/benchmark.csv
 dotnet run --project src/BoidsLife.Bench -c Release -- run presets/02_typical.json 12000 1000
 ```
 
-Chụp ảnh giao diện tự động (dùng cho báo cáo):
+Chụp ảnh giao diện tự động:
 
 ```powershell
-src/BoidsLife.App/bin/Release/net10.0-windows/BoidsLife.exe --screenshot out.png --preset 02_typical.json --ticks 2500 --select predator
+src/BoidsLife.App/bin/Release/net10.0-windows/BoidsLife.exe --screenshot docs/screenshots/01_workbench_typical.png --preset 02_typical.json --ticks 2500 --select predator
 ```
 
-Phím tắt trong Workbench: `Space` Start/Pause, `→` Step, `R` Reset. Nhấp vào viewport để soi một cá thể.
+Phím tắt trong Workbench là `Space` Start/Pause, `→` Step và `R` Reset. Nhấp vào viewport để soi một cá thể.
+
+## Tính năng đã kiểm chứng
+
+- Seed nằm trong `Params.Seed` của preset JSON, mặc định là 42. Cùng seed cho trạng thái tái lập và có test sau 100 tick.
+- Population chart hiển thị chỉ số phân cực Vicsek φ của con mồi còn sống. Con mồi đứng yên không thuộc mẫu số và quần thể không có con mồi chuyển động cho giá trị 0.
+- Workbench giới hạn công việc mô phỏng mỗi frame bằng ngân sách thời gian 10 ms để giữ luồng giao diện phản hồi.
+- SpatialHash cập nhật bucket khi tác tử đổi vị trí trong tick. Test so sánh với BruteForce qua nhiều tick và benchmark mới được chạy lại sau bản sửa.
+- FI-04 được bắt bởi `Polarization_IgnoresDeadMovingPrey`.
 
 ## Cấu trúc
 
 | Thư mục | Vai trò |
 | --- | --- |
-| `src/BoidsLife.Core/Model` | Miền: `Vector2D`, `TorusSpace`, `Genome`, `GridCell`, `LifeGrid`, `AutonomousAgent`, `Boid`, `Predator`, `World`, `SimParams`, hành vi lái (`ISteeringBehavior`), tìm lân cận (`INeighborSearch`, `SpatialHashGrid`) |
-| `src/BoidsLife.Core/Config` | `Scenario` (Preset), `WorldFactory`, `ConfigLoader` (JSON → `CustomConfigException`) |
-| `src/BoidsLife.Core/Solver` | `SimulationEngine` (Subject), `SimulationController` (6 use case), `CsvTelemetryLogger`, `HeadlessRunner` |
+| `src/BoidsLife.Core/Model` | Miền: `Vector2D`, `TorusSpace`, `Genome`, `GridCell`, `LifeGrid`, `AutonomousAgent`, `Boid`, `Predator`, `World`, `SimParams`, hành vi lái và tìm lân cận |
+| `src/BoidsLife.Core/Config` | `Scenario`, `WorldFactory`, `ConfigLoader` |
+| `src/BoidsLife.Core/Solver` | `SimulationEngine`, `SimulationController`, `CsvTelemetryLogger`, `HeadlessRunner` |
 | `src/BoidsLife.App` | Windows Forms: `WorkbenchForm`, `CanvasRenderer`, `PopulationChartObserver` |
-| `src/BoidsLife.Bench` | Dòng lệnh đo hiệu năng và vẽ vết quần thể |
-| `tests/BoidsLife.Tests` | NUnit, chuẩn Arrange-Act-Assert |
-| `presets/` | 4 Preset JSON nạp 1-click |
-| `config.json` | Đường dẫn, Preset mặc định, chu kỳ lấy mẫu CSV |
+| `src/BoidsLife.Bench` | Đo hiệu năng và vẽ vết quần thể bằng dòng lệnh |
+| `tests/BoidsLife.Tests` | NUnit, 57 test |
+| `presets/` | Bốn preset JSON |
+| `bench/` | CSV benchmark mới, benchmark v1 và thông tin máy đo |
+| `docs/` | Fault injection, traceability, test report và screenshots |
 
-Phụ thuộc một chiều: `Model` ← `Config` ← `Solver` ← `App`. Lõi không tham chiếu `System.Windows.Forms` hay `System.Drawing`.
+Phụ thuộc một chiều là `Model` ← `Config` ← `Solver` ← `App`. Core không tham chiếu `System.Windows.Forms` hay `System.Drawing`.
 
 ## Mô hình toán
 
 - Tách đàn: `F_sep = −Σ (r_j − r_i) / |r_j − r_i|²` với lân cận cùng loài có `d_ij < r_s`.
 - Đồng hướng: `F_align = (1/k) Σ v_j − v_i`. Hướng tâm: `F_coh = (1/k) Σ r_j − r_i`.
-- Tìm thức ăn: vector đơn vị tới mục tiêu gần nhất. Né kẻ săn mồi: công thức như tách đàn, trên các kẻ săn mồi trong tầm nhìn.
-- Gia tốc: `a_i = (w_s F_sep + w_a F_align + w_c F_coh + w_t F_seek + w_f F_flee) / m_i`, chặn bởi gia tốc tối đa.
-- Tích phân Euler nửa ẩn: `v ← clamp(v + a·dt)`, `r ← wrap(r + v·dt)`, `dt = 0,016 s`.
-- Năng lượng: `dE = (E_base + α·|v|²)·dt`; sinh sản khi đủ ngưỡng, chết khi `E ≤ 0`.
-- Mặt xuyến: `x_wrap = (x + W) mod W`; khoảng cách ngắn nhất `Δx = Δx − W·round(Δx / W)`.
-- Game of Life (lân cận Moore, mặt xuyến): sống sót khi có 2–3 lân cận sống, sinh mới khi có đúng 3.
+- Tìm thức ăn là vector đơn vị tới mục tiêu gần nhất. Né kẻ săn mồi dùng công thức tách đàn trên các kẻ săn mồi trong tầm nhìn.
+- Gia tốc là tổng lực có trọng số chia cho khối lượng và bị chặn bởi gia tốc tối đa.
+- Tích phân Euler nửa ẩn dùng `dt = 0,016 s`, sau đó bọc biên mặt xuyến.
+- Năng lượng giảm theo vận tốc. Sinh sản khi đủ ngưỡng và chết khi năng lượng không dương.
+- Game of Life dùng lân cận Moore trên mặt xuyến, sống sót với 2–3 lân cận và sinh mới với đúng 3 lân cận.
 
 ## Design pattern
 
-- **Strategy**: `ISteeringBehavior` (`Separation`, `Alignment`, `Cohesion`, `SeekFood`, `FleePredator`); `INeighborSearch` (`SpatialHashGrid`, `BruteForceNeighborSearch`).
-- **Observer**: `SimulationEngine` (Subject) → `ISimulationObserver` (`CanvasRenderer`, `PopulationChartObserver`, `CsvTelemetryLogger`).
+- **Strategy**: `ISteeringBehavior` và `INeighborSearch` cho phép thay thế thuật toán.
+- **Observer**: `SimulationEngine` gửi snapshot tới `CanvasRenderer`, `PopulationChartObserver` và `CsvTelemetryLogger`.
 
 ## Preset
 
 | Tệp | Nội dung |
 | --- | --- |
-| `01_reference.json` | Nghiệm chuẩn: Block + Blinker, không có cá thể, không gieo cỏ |
+| `01_reference.json` | Nghiệm chuẩn Block + Blinker, không có cá thể |
 | `02_typical.json` | 80 con mồi + 4 kẻ săn mồi |
 | `03_stress.json` | 1200 con mồi + 30 kẻ săn mồi, lưới 200×200 |
 | `04_degenerate.json` | Không cỏ, kẻ săn mồi chiếm đa số |
 
-Seed cố định (`Params.Seed`, mặc định 42) cho kết quả tái lập: cùng Seed thì sau 100 tick mọi vị trí giống hệt nhau (có test).
+## Benchmark Release
 
-## Kết quả đo (`bench/benchmark.csv`, 200 bước, Release)
+Benchmark mới dùng một warm-up bị loại, 5 repetitions cho mỗi cặp `(N, method)` và 50 bước. Speedup là `mean BruteForce / mean SpatialHash`, tính trực tiếp từ `bench/benchmark.csv`.
 
-| N tác tử | Duyệt toàn bộ (ms/bước) | Lưới băm không gian (ms/bước) | Nhanh hơn |
-| --- | --- | --- | --- |
-| 102 | 1,626 | 0,599 | 2,7× |
-| 512 | 5,729 | 2,403 | 2,4× |
-| 1230 | 25,672 | 7,917 | 3,2× |
+| N tác tử | BruteForce mean ± std (ms/bước) | SpatialHash mean ± std (ms/bước) | Speedup |
+| ---: | ---: | ---: | ---: |
+| 102 | 0.833 ± 0.050 | 0.799 ± 0.120 | 1.04× |
+| 256 | 1.883 ± 0.056 | 0.983 ± 0.009 | 1.92× |
+| 512 | 5.924 ± 0.727 | 2.203 ± 0.150 | 2.69× |
+| 1025 | 17.273 ± 1.631 | 4.739 ± 0.052 | 3.64× |
+| 2050 | 56.050 ± 3.652 | 13.833 ± 0.158 | 4.05× |
 
-Máy đo: CPU và cấu hình của người làm báo cáo; số liệu thay đổi theo máy.
+Thông tin CPU, số lõi logic, hệ điều hành, runtime và thời điểm đo nằm trong [`bench/machine.txt`](bench/machine.txt). CSV cũ được giữ tại [`bench/benchmark_v1.csv`](bench/benchmark_v1.csv).
 
 ## Giới hạn đã biết
 
-- Quần thể săn mồi/con mồi cùng tồn tại ổn định ở Preset 02 với Seed 42 và 7 trong 20 000 tick, nhưng không đảm bảo với mọi Seed hoặc tham số.
-- Chưa có lịch sử Git trong thư mục này.
+- SpatialHash dùng bucket theo không gian. Bộ nhớ và thời gian dựng chỉ mục tăng theo diện tích world vì số bucket tỉ lệ với `W·H`. Điều này đã được quan sát trong test với world `1e6 × 1e6`.
+- Quần thể của preset 02 với Seed 42 không đảm bảo ổn định với mọi seed hoặc tham số.
+- Git history của repo bắt đầu từ 2026-12-19.
+
+## Tài liệu và bằng chứng
+
+- [`docs/traceability.md`](docs/traceability.md) — ma trận 20 mục checklist tới test và dòng mã.
+- [`docs/fault-injection.md`](docs/fault-injection.md) — bốn fault injection và kết quả khôi phục.
+- [`docs/test-report.txt`](docs/test-report.txt) — kết quả lệnh test Release thực tế với 57/57 pass.
+- [`docs/screenshots/`](docs/screenshots/) — ảnh typical, reference và stress được sinh bằng screenshot mode.
