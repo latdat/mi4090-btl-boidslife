@@ -215,6 +215,7 @@ public class GenomeConfigAndControllerTests
 
             string[] lines = File.ReadAllLines(path);
             Assert.That(lines[0], Does.StartWith("tick,time_s,prey,predator"));
+            Assert.That(lines[0], Does.Contain("prey_polarization"));
             Assert.That(lines, Has.Length.EqualTo(1 + 5));
         }
         finally

@@ -109,4 +109,65 @@ public class MathAndRulesTests
         Assert.That(clamped.Length, Is.EqualTo(10).Within(Epsilon));
         Assert.That(clamped.X / clamped.Y, Is.EqualTo(0.75).Within(Epsilon));
     }
+
+    [Test]
+    public void Polarization_ParallelPreyVelocities_IsOne()
+    {
+        World world = TestWorlds.Empty();
+        world.AddPrey(new Vector2D(100, 100), new Vector2D(3, 4));
+        world.AddPrey(new Vector2D(200, 100), new Vector2D(6, 8));
+
+        Assert.That(FlockMetrics.Polarization(world.Agents), Is.EqualTo(1).Within(1e-12));
+    }
+
+    [Test]
+    public void Polarization_EqualOppositeGroups_IsZero()
+    {
+        World world = TestWorlds.Empty();
+        world.AddPrey(new Vector2D(100, 100), new Vector2D(1, 0));
+        world.AddPrey(new Vector2D(200, 100), new Vector2D(-1, 0));
+        world.AddPrey(new Vector2D(300, 100), new Vector2D(0, 2));
+        world.AddPrey(new Vector2D(400, 100), new Vector2D(0, -3));
+
+        Assert.That(FlockMetrics.Polarization(world.Agents), Is.EqualTo(0).Within(1e-12));
+    }
+
+    [Test]
+    public void Polarization_IsInvariantUnderRotation()
+    {
+        Vector2D[] velocities =
+        {
+            new Vector2D(3, 4),
+            new Vector2D(-2, 1),
+            new Vector2D(0, -5),
+        };
+        double angle = 0.73;
+        double cosine = Math.Cos(angle);
+        double sine = Math.Sin(angle);
+        World original = TestWorlds.Empty();
+        World rotated = TestWorlds.Empty();
+
+        for (int i = 0; i < velocities.Length; i++)
+        {
+            Vector2D velocity = velocities[i];
+            original.AddPrey(new Vector2D(100 + i * 100, 100), velocity);
+            rotated.AddPrey(new Vector2D(100 + i * 100, 100),
+                new Vector2D(velocity.X * cosine - velocity.Y * sine, velocity.X * sine + velocity.Y * cosine));
+        }
+
+        double originalValue = FlockMetrics.Polarization(original.Agents);
+        double rotatedValue = FlockMetrics.Polarization(rotated.Agents);
+
+        Assert.That(rotatedValue, Is.EqualTo(originalValue).Within(1e-12));
+    }
+
+    [Test]
+    public void Polarization_ZeroMovingPrey_IsZero()
+    {
+        World world = TestWorlds.Empty();
+        world.AddPrey(new Vector2D(100, 100), Vector2D.Zero);
+        world.AddPredator(new Vector2D(200, 100), new Vector2D(1, 0));
+
+        Assert.That(FlockMetrics.Polarization(world.Agents), Is.EqualTo(0));
+    }
 }

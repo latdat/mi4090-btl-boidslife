@@ -37,7 +37,8 @@ public sealed class CsvTelemetryLogger : ISimulationObserver
             snapshot.PredatorCount.ToString(CultureInfo.InvariantCulture),
             snapshot.AliveCells.ToString(CultureInfo.InvariantCulture),
             snapshot.AveragePreySpeed.ToString("0.00", CultureInfo.InvariantCulture),
-            snapshot.AveragePredatorSpeed.ToString("0.00", CultureInfo.InvariantCulture)));
+            snapshot.AveragePredatorSpeed.ToString("0.00", CultureInfo.InvariantCulture),
+            snapshot.PreyPolarization.ToString("0.000", CultureInfo.InvariantCulture)));
     }
 
     public void Clear() => _rows.Clear();
@@ -50,7 +51,7 @@ public sealed class CsvTelemetryLogger : ISimulationObserver
             Directory.CreateDirectory(directory);
         }
 
-        var builder = new StringBuilder("tick,time_s,prey,predator,grass_cells,avg_prey_speed_px_s,avg_predator_speed_px_s\n");
+        var builder = new StringBuilder("tick,time_s,prey,predator,grass_cells,avg_prey_speed_px_s,avg_predator_speed_px_s,prey_polarization\n");
         foreach (string row in _rows)
         {
             builder.Append(row).Append('\n');

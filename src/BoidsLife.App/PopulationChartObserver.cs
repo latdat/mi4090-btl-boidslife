@@ -4,20 +4,20 @@ using BoidsLife.Core.Solver;
 namespace BoidsLife.App;
 
 /// <summary>
-/// Đồ thị quần thể theo thời gian (Observer). Trục trái: con mồi, trục phải: kẻ săn mồi
-/// (hai thang riêng vì số lượng chênh nhau nhiều bậc).
+/// Đồ thị quần thể theo thời gian (Observer). Phần trên dùng trục trái cho con mồi và
+/// trục phải cho kẻ săn mồi, phần dưới hiển thị phân cực φ với thang cố định 0–1.
 /// </summary>
 internal sealed class PopulationChartObserver : Control, ISimulationObserver
 {
     private const int MaxPoints = 600;
     private const int SampleEveryTicks = 5;
 
-    private int LeftMargin => LogicalToDeviceUnits(46);
-    private int RightMargin => LogicalToDeviceUnits(46);
-    private int TopMargin => LogicalToDeviceUnits(52);
-    private int BottomMargin => LogicalToDeviceUnits(54);
+    private int LeftMargin => LogicalToDeviceUnits(52);
+    private int RightMargin => LogicalToDeviceUnits(52);
+    private int TopMargin => LogicalToDeviceUnits(38);
+    private int BottomMargin => LogicalToDeviceUnits(38);
 
-    private readonly List<(double Time, int Prey, int Predator)> _history = new();
+    private readonly List<(double Time, int Prey, int Predator, double Polarization)> _history = new();
     private int _lastTick = -1;
 
     public PopulationChartObserver()
@@ -40,7 +40,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
             return;
         }
 
-        _history.Add((snapshot.Time, snapshot.PreyCount, snapshot.PredatorCount));
+        _history.Add((snapshot.Time, snapshot.PreyCount, snapshot.PredatorCount, snapshot.PreyPolarization));
         if (_history.Count > MaxPoints)
         {
             _history.RemoveAt(0);
@@ -54,25 +54,42 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.DrawString("Biến động quần thể", Theme.Bold, Brushes.Black, 4, 4);
 
-        var plot = new Rectangle(LeftMargin, TopMargin, Width - LeftMargin - RightMargin, Height - TopMargin - BottomMargin);
-        if (plot.Width < 40 || plot.Height < 40)
+        var chart = new Rectangle(LeftMargin, TopMargin, Width - LeftMargin - RightMargin, Height - TopMargin - BottomMargin);
+        if (chart.Width < 40 || chart.Height < 80)
         {
             return;
         }
 
+        int gap = LogicalToDeviceUnits(12);
+        int polarizationHeight = Math.Max(LogicalToDeviceUnits(52), chart.Height / 4);
+        int populationHeight = chart.Height - polarizationHeight - gap;
+        if (populationHeight < 40)
+        {
+            return;
+        }
+
+        var populationPlot = new Rectangle(chart.Left, chart.Top, chart.Width, populationHeight);
+        var polarizationPlot = new Rectangle(chart.Left, populationPlot.Bottom + gap, chart.Width, polarizationHeight);
         int maxPrey = NiceCeiling(_history.Count == 0 ? 10 : Headroom(_history.Max(p => p.Prey)));
         int maxPredator = NiceCeiling(_history.Count == 0 ? 5 : Headroom(_history.Max(p => p.Predator)));
         double startTime = _history.Count == 0 ? 0 : _history[0].Time;
         double endTime = Math.Max(startTime + 1, _history.Count == 0 ? 1 : _history[^1].Time);
 
-        DrawFrame(g, plot, maxPrey, maxPredator, startTime, endTime);
+        DrawPopulationFrame(g, populationPlot, maxPrey, maxPredator);
         if (_history.Count > 1)
         {
-            DrawSeries(g, plot, startTime, endTime, maxPrey, p => p.Prey, Theme.PreyColor);
-            DrawSeries(g, plot, startTime, endTime, maxPredator, p => p.Predator, Theme.PredatorColor);
+            DrawSeries(g, populationPlot, startTime, endTime, maxPrey, p => p.Prey, Theme.PreyColor);
+            DrawSeries(g, populationPlot, startTime, endTime, maxPredator, p => p.Predator, Theme.PredatorColor);
         }
 
-        DrawLegend(g, plot);
+        DrawLegend(g, populationPlot);
+        DrawPolarizationFrame(g, polarizationPlot, startTime, endTime);
+        if (_history.Count > 1)
+        {
+            DrawSeries(g, polarizationPlot, startTime, endTime, 1, p => p.Polarization, Theme.Green);
+        }
+
+        DrawPolarizationLegend(g, polarizationPlot);
     }
 
     private static int Headroom(int value) => (int)Math.Ceiling(value * 1.1);
@@ -83,7 +100,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         return steps.FirstOrDefault(s => s >= value, ((value / 1000) + 1) * 1000);
     }
 
-    private static void DrawFrame(Graphics g, Rectangle plot, int maxPrey, int maxPredator, double startTime, double endTime)
+    private static void DrawPopulationFrame(Graphics g, Rectangle plot, int maxPrey, int maxPredator)
     {
         using var gridPen = new Pen(Color.FromArgb(70, 0, 0, 0)) { DashStyle = DashStyle.Dash };
         using var preyBrush = new SolidBrush(Theme.PreyColor);
@@ -97,10 +114,26 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
             g.DrawString((maxPredator * i / divisions).ToString(), Theme.Mono, predatorBrush, plot.Right + 4, y - 8);
         }
 
+        using var axis = new Pen(Color.Black, 3);
+        g.DrawRectangle(axis, plot);
+    }
+
+    private void DrawPolarizationFrame(Graphics g, Rectangle plot, double startTime, double endTime)
+    {
+        using var gridPen = new Pen(Color.FromArgb(70, 0, 0, 0)) { DashStyle = DashStyle.Dash };
+        using var polarizationBrush = new SolidBrush(Theme.Green);
+        const int divisions = 2;
         for (int i = 0; i <= divisions; i++)
         {
-            int x = plot.Left + plot.Width * i / divisions;
-            string label = (startTime + (endTime - startTime) * i / divisions).ToString("0");
+            int y = plot.Bottom - plot.Height * i / divisions;
+            g.DrawLine(gridPen, plot.Left, y, plot.Right, y);
+            g.DrawString((i / (double)divisions).ToString("0.0"), Theme.Mono, polarizationBrush, 2, y - 8);
+        }
+
+        for (int i = 0; i <= 4; i++)
+        {
+            int x = plot.Left + plot.Width * i / 4;
+            string label = (startTime + (endTime - startTime) * i / 4).ToString("0");
             g.DrawString(label, Theme.Mono, Brushes.Black, x - 10, plot.Bottom + 4);
         }
 
@@ -109,11 +142,12 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         g.DrawString("Thời gian mô phỏng (s)", Theme.Body, Brushes.Black, plot.Left + plot.Width / 2 - 70, plot.Bottom + Theme.Mono.Height + 8);
     }
 
-    private void DrawSeries(Graphics g, Rectangle plot, double startTime, double endTime, int maxValue, Func<(double Time, int Prey, int Predator), int> selector, Color color)
+    private void DrawSeries(Graphics g, Rectangle plot, double startTime, double endTime, double maxValue,
+        Func<(double Time, int Prey, int Predator, double Polarization), double> selector, Color color)
     {
         PointF[] points = _history.Select(p => new PointF(
             (float)(plot.Left + (p.Time - startTime) / (endTime - startTime) * plot.Width),
-            plot.Bottom - (float)selector(p) / maxValue * plot.Height)).ToArray();
+            plot.Bottom - (float)(Math.Clamp(selector(p), 0, maxValue) / maxValue * plot.Height))).ToArray();
         using var pen = new Pen(color, 2.5f);
         g.DrawLines(pen, points);
     }
@@ -124,5 +158,11 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         using var predatorBrush = new SolidBrush(Theme.PredatorColor);
         g.DrawString("— Con mồi (trái)", Theme.Body, preyBrush, plot.Left, Theme.Bold.Height + 8);
         g.DrawString("— Kẻ săn mồi (phải)", Theme.Body, predatorBrush, plot.Left + LogicalToDeviceUnits(150), Theme.Bold.Height + 8);
+    }
+
+    private static void DrawPolarizationLegend(Graphics g, Rectangle plot)
+    {
+        using var polarizationBrush = new SolidBrush(Theme.Green);
+        g.DrawString("— Phân cực φ (0–1)", Theme.Body, polarizationBrush, plot.Left, plot.Top - Theme.Body.Height - 2);
     }
 }

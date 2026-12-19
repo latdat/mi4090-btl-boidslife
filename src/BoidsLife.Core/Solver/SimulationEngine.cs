@@ -21,6 +21,7 @@ public sealed class SimSnapshot
     public required int AliveCells { get; init; }
     public required double AveragePreySpeed { get; init; }
     public required double AveragePredatorSpeed { get; init; }
+    public required double PreyPolarization { get; init; }
 }
 
 /// <summary>Quan sát viên của engine (Observer Pattern): engine không biết gì về Form hay Chart.</summary>
@@ -91,6 +92,7 @@ public sealed class SimulationEngine
             AliveCells = World.Grid.AliveCount,
             AveragePreySpeed = AverageSpeed(views, AgentKind.Prey),
             AveragePredatorSpeed = AverageSpeed(views, AgentKind.Predator),
+            PreyPolarization = FlockMetrics.Polarization(World.Agents),
         };
     }
 
