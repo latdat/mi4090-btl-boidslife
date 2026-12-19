@@ -37,6 +37,27 @@ public class GenomeConfigAndControllerTests
         Assert.That(child.VisionRadius, Is.EqualTo(40));
     }
 
+    [Test]
+    public void GenomeWeights_CannotBeMutatedThroughReadOnlyView()
+    {
+        Genome genome = Genome.Create(140, 80);
+        var weights = (IList<double>)genome.Weights;
+
+        Assert.Throws<NotSupportedException>(() => weights[Genome.SeparationIndex] = 2.0);
+        Assert.That(genome.Weights[Genome.SeparationIndex], Is.EqualTo(1.0));
+    }
+
+    [Test]
+    public void WorldAgents_CannotBeMutatedThroughReadOnlyView()
+    {
+        World world = TestWorlds.Empty();
+        world.AddPrey(new Vector2D(100, 100), Vector2D.Zero);
+        var agents = (IList<AutonomousAgent>)world.Agents;
+
+        Assert.Throws<NotSupportedException>(() => agents.Clear());
+        Assert.That(world.Agents, Has.Count.EqualTo(1));
+    }
+
     [Test(Description = "TC-14 JSON hỏng cú pháp ném CustomConfigException")]
     public void TC14_MalformedPresetJson_ThrowsCustomConfigException()
     {

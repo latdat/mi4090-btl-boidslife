@@ -17,6 +17,7 @@ public sealed class Genome
     public const int SeekIndex = 3;
 
     private readonly double[] _weights;
+    private readonly IReadOnlyList<double> _weightsView;
 
     public Genome(double maxSpeed, double visionRadius, IReadOnlyList<double> weights)
     {
@@ -28,6 +29,7 @@ public sealed class Genome
         MaxSpeed = Math.Clamp(maxSpeed, MinSpeed, MaxSpeedLimit);
         VisionRadius = Math.Clamp(visionRadius, MinVision, MaxVision);
         _weights = weights.Select(w => Math.Clamp(w, MinWeight, MaxWeight)).ToArray();
+        _weightsView = Array.AsReadOnly(_weights);
     }
 
     public double MaxSpeed { get; }
@@ -35,7 +37,7 @@ public sealed class Genome
     public double VisionRadius { get; }
 
     /// <summary>Hệ số nhân (≈1) cho trọng số: tách đàn, đồng hướng, hướng tâm, tìm thức ăn.</summary>
-    public IReadOnlyList<double> Weights => _weights;
+    public IReadOnlyList<double> Weights => _weightsView;
 
     public static Genome Create(double maxSpeed, double visionRadius) =>
         new(maxSpeed, visionRadius, new[] { 1.0, 1.0, 1.0, 1.0 });

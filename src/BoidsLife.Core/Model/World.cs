@@ -11,6 +11,7 @@ public sealed class World
     private const double BirthScatterRadius = 6;
 
     private readonly List<AutonomousAgent> _agents = new();
+    private readonly IReadOnlyList<AutonomousAgent> _agentsView;
     private readonly INeighborSearch _search;
     private int _nextId = 1;
 
@@ -22,6 +23,7 @@ public sealed class World
     public World(SimParams parameters, IRandomSource random)
     {
         parameters.Validate();
+        _agentsView = _agents.AsReadOnly();
         Params = parameters;
         Random = random;
         Space = new TorusSpace(parameters.WorldWidth, parameters.WorldHeight);
@@ -43,7 +45,7 @@ public sealed class World
 
     public double Time => Tick * Params.Dt;
 
-    public IReadOnlyList<AutonomousAgent> Agents => _agents;
+    public IReadOnlyList<AutonomousAgent> Agents => _agentsView;
 
     public int Count(AgentKind kind) => _agents.Count(a => a.Kind == kind && !a.IsDead);
 
