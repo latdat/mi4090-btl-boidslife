@@ -10,6 +10,16 @@ public readonly struct Vector2D : IEquatable<Vector2D>
 
     public Vector2D(double x, double y)
     {
+        if (!double.IsFinite(x))
+        {
+            throw new InvalidParameterException(nameof(x), "tọa độ Vector2D phải là số hữu hạn.");
+        }
+
+        if (!double.IsFinite(y))
+        {
+            throw new InvalidParameterException(nameof(y), "tọa độ Vector2D phải là số hữu hạn.");
+        }
+
         X = x;
         Y = y;
     }

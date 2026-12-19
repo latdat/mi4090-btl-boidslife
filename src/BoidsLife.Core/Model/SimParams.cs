@@ -59,6 +59,33 @@ public sealed record SimParams
     /// <summary>Kiểm tra miền giá trị; ném <see cref="InvalidParameterException"/> nếu sai.</summary>
     public void Validate()
     {
+        RequireFinite(nameof(WorldWidth), WorldWidth);
+        RequireFinite(nameof(WorldHeight), WorldHeight);
+        RequireFinite(nameof(Dt), Dt);
+        RequireFinite(nameof(WeightSeparation), WeightSeparation);
+        RequireFinite(nameof(WeightAlignment), WeightAlignment);
+        RequireFinite(nameof(WeightCohesion), WeightCohesion);
+        RequireFinite(nameof(WeightSeek), WeightSeek);
+        RequireFinite(nameof(WeightFlee), WeightFlee);
+        RequireFinite(nameof(PredatorWeightSeek), PredatorWeightSeek);
+        RequireFinite(nameof(SeparationRadius), SeparationRadius);
+        RequireFinite(nameof(MaxAcceleration), MaxAcceleration);
+        RequireFinite(nameof(PreyMaxSpeed), PreyMaxSpeed);
+        RequireFinite(nameof(PreyVision), PreyVision);
+        RequireFinite(nameof(PredatorMaxSpeed), PredatorMaxSpeed);
+        RequireFinite(nameof(PredatorVision), PredatorVision);
+        RequireFinite(nameof(MutationRate), MutationRate);
+        RequireFinite(nameof(PreyBaseEnergyCost), PreyBaseEnergyCost);
+        RequireFinite(nameof(PredatorBaseEnergyCost), PredatorBaseEnergyCost);
+        RequireFinite(nameof(MoveEnergyCoefficient), MoveEnergyCoefficient);
+        RequireFinite(nameof(InitialPreyEnergy), InitialPreyEnergy);
+        RequireFinite(nameof(InitialPredatorEnergy), InitialPredatorEnergy);
+        RequireFinite(nameof(GrassEnergy), GrassEnergy);
+        RequireFinite(nameof(CatchEnergy), CatchEnergy);
+        RequireFinite(nameof(CatchRadius), CatchRadius);
+        RequireFinite(nameof(PreyReproduceEnergy), PreyReproduceEnergy);
+        RequireFinite(nameof(PredatorReproduceEnergy), PredatorReproduceEnergy);
+
         Require(WorldWidth > 0, nameof(WorldWidth), "phải dương.");
         Require(WorldHeight > 0, nameof(WorldHeight), "phải dương.");
         Require(GridColumns > 0, nameof(GridColumns), "phải dương.");
@@ -83,6 +110,14 @@ public sealed record SimParams
         if (!condition)
         {
             throw new InvalidParameterException(name, message);
+        }
+    }
+
+    private static void RequireFinite(string name, double value)
+    {
+        if (!double.IsFinite(value))
+        {
+            throw new InvalidParameterException(name, "phải là số hữu hạn.");
         }
     }
 }

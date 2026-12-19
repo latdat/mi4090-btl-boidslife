@@ -93,8 +93,17 @@ public abstract class AutonomousAgent
     protected void Move(double dt, World world)
     {
         SimParams parameters = world.Params;
-        Velocity = (Velocity + CalculateSteering(world) * dt).ClampLength(Genes.MaxSpeed);
-        Position = world.Space.Wrap(Position + Velocity * dt);
+        try
+        {
+            Velocity = (Velocity + CalculateSteering(world) * dt).ClampLength(Genes.MaxSpeed);
+            Position = world.Space.Wrap(Position + Velocity * dt);
+        }
+        catch (InvalidParameterException exception)
+        {
+            // Vector2D rejects NaN/Infinity; add which agent and tick failed.
+            throw new SimulationException($"Tác tử Id={Id} có vận tốc hoặc vị trí không hữu hạn sau tích phân tại tick {world.Tick}.", exception);
+        }
+
         ConsumeEnergy((BaseEnergyCost(parameters) + parameters.MoveEnergyCoefficient * Velocity.LengthSquared) * dt);
     }
 }
