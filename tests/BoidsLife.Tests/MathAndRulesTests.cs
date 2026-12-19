@@ -170,4 +170,15 @@ public class MathAndRulesTests
 
         Assert.That(FlockMetrics.Polarization(world.Agents), Is.EqualTo(0));
     }
+
+    [Test]
+    public void Polarization_IgnoresDeadMovingPrey()
+    {
+        World world = TestWorlds.Empty();
+        world.AddPrey(new Vector2D(100, 100), new Vector2D(1, 0));
+        AutonomousAgent deadPrey = world.AddPrey(new Vector2D(200, 100), new Vector2D(-1, 0));
+        deadPrey.Kill();
+
+        Assert.That(FlockMetrics.Polarization(world.Agents), Is.EqualTo(1).Within(1e-12));
+    }
 }
