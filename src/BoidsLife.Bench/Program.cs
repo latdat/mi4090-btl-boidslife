@@ -46,25 +46,44 @@ static int TracePopulation(string presetPath, int ticks, int every)
 
 static int Benchmark(int steps, string outputPath)
 {
-    var sizes = new[] { 100, 500, 1200 };
-    var builder = new StringBuilder("agents,method,steps,total_ms,ms_per_step,final_prey,final_predators\n");
-    Console.WriteLine($"{"N",6} {"Phương pháp",-12} {"ms/bước",10}");
+    const int repetitions = 5;
+    var sizes = new[] { 100, 250, 500, 1000, 2000 };
+    var builder = new StringBuilder("agents,method,steps,reps,mean_ms_per_step,std_ms_per_step,min_ms_per_step,max_ms_per_step,final_prey,final_predators\n");
+    Console.WriteLine($"{"N",6} {"Phương pháp",-12} {"mean ms/bước",14} {"std",10}");
     foreach (int n in sizes)
     {
         foreach (NeighborSearchKind kind in new[] { NeighborSearchKind.BruteForce, NeighborSearchKind.SpatialHash })
         {
-            var scenario = new Scenario
+            Scenario scenario = new()
             {
                 PreyCount = n,
                 PredatorCount = Math.Max(1, n / 40),
                 Params = new SimParams { NeighborSearch = kind, MaxAgents = 5000 },
             };
-            BenchmarkResult result = HeadlessRunner.Run(scenario, steps);
-            Console.WriteLine($"{result.InitialAgents,6} {kind,-12} {result.MillisecondsPerStep,10:0.000}");
-            builder.AppendLine(string.Join(',', result.InitialAgents, kind, steps,
-                result.ElapsedMs.ToString("0.0", CultureInfo.InvariantCulture),
-                result.MillisecondsPerStep.ToString("0.000", CultureInfo.InvariantCulture),
-                result.FinalPrey, result.FinalPredators));
+
+            HeadlessRunner.Run(scenario, steps);
+            var measurements = new List<BenchmarkResult>(repetitions);
+            for (int repetition = 0; repetition < repetitions; repetition++)
+            {
+                measurements.Add(HeadlessRunner.Run(scenario, steps));
+            }
+
+            double[] perStep = measurements.Select(result => result.MillisecondsPerStep).ToArray();
+            double mean = perStep.Average();
+            double standardDeviation = Math.Sqrt(perStep.Select(value => Math.Pow(value - mean, 2)).Average());
+            BenchmarkResult last = measurements[^1];
+            Console.WriteLine($"{last.InitialAgents,6} {kind,-12} {mean,14:0.000} {standardDeviation,10:0.000}");
+            builder.AppendLine(string.Join(',',
+                last.InitialAgents,
+                kind,
+                steps,
+                repetitions,
+                mean.ToString("0.000", CultureInfo.InvariantCulture),
+                standardDeviation.ToString("0.000", CultureInfo.InvariantCulture),
+                perStep.Min().ToString("0.000", CultureInfo.InvariantCulture),
+                perStep.Max().ToString("0.000", CultureInfo.InvariantCulture),
+                last.FinalPrey,
+                last.FinalPredators));
         }
     }
 

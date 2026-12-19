@@ -1,0 +1,5 @@
+CPU: AMD Ryzen 9 7945HX with Radeon Graphics        
+Logical cores: 32
+OS: Microsoft Windows 11 Home
+.NET runtime: Microsoft.NETCore.App 10.0.12 [C:\Program Files\dotnet\shared\Microsoft.NETCore.App]
+Date: 2026-12-20 02:06:02 +07:00

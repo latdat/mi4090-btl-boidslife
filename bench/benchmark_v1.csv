@@ -1,0 +1,7 @@
+agents,method,steps,total_ms,ms_per_step,final_prey,final_predators
+102,BruteForce,200,325.1,1.626,179,2
+102,SpatialHash,200,119.9,0.599,184,2
+512,BruteForce,200,1145.7,5.729,610,12
+512,SpatialHash,200,480.5,2.403,611,12
+1230,BruteForce,200,5134.4,25.672,1239,31
+1230,SpatialHash,200,1583.3,7.917,1233,32
