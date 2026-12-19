@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using BoidsLife.Core.Solver;
 
 namespace BoidsLife.App;
@@ -130,16 +131,39 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
             g.DrawString((i / (double)divisions).ToString("0.0"), Theme.Mono, polarizationBrush, 2, y - 8);
         }
 
-        for (int i = 0; i <= 4; i++)
-        {
-            int x = plot.Left + plot.Width * i / 4;
-            string label = (startTime + (endTime - startTime) * i / 4).ToString("0");
-            g.DrawString(label, Theme.Mono, Brushes.Black, x - 10, plot.Bottom + 4);
-        }
+        DrawTimeAxisLabels(g, plot, startTime, endTime);
 
         using var axis = new Pen(Color.Black, 3);
         g.DrawRectangle(axis, plot);
         g.DrawString("Thời gian mô phỏng (s)", Theme.Body, Brushes.Black, plot.Left + plot.Width / 2 - 70, plot.Bottom + Theme.Mono.Height + 8);
+    }
+
+    private static void DrawTimeAxisLabels(Graphics g, Rectangle plot, double startTime, double endTime)
+    {
+        double span = endTime - startTime;
+        double[] values = Enumerable.Range(0, 5)
+            .Select(i => startTime + span * i / 4)
+            .ToArray();
+        int decimals = span / 4 >= 1 ? 0 : Math.Clamp((int)Math.Ceiling(-Math.Log10(span / 4)), 1, 6);
+        string[] labels;
+        do
+        {
+            labels = values.Select(value => value.ToString($"F{decimals}", CultureInfo.InvariantCulture)).ToArray();
+            if (labels.Distinct(StringComparer.Ordinal).Count() == labels.Length || decimals == 6)
+            {
+                break;
+            }
+
+            decimals++;
+        }
+        while (true);
+
+        for (int i = 0; i < values.Length; i++)
+        {
+            int x = plot.Left + plot.Width * i / 4;
+            SizeF size = g.MeasureString(labels[i], Theme.Mono);
+            g.DrawString(labels[i], Theme.Mono, Brushes.Black, x - size.Width / 2, plot.Bottom + 4);
+        }
     }
 
     private void DrawSeries(Graphics g, Rectangle plot, double startTime, double endTime, double maxValue,
