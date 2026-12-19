@@ -158,10 +158,10 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         using var predatorBrush = new SolidBrush(Theme.PredatorColor);
         const string preyLabel = "— Con mồi (trái)";
         const string predatorLabel = "— Kẻ săn mồi (phải)";
-        float labelY = plot.Top - Theme.Body.Height - LogicalToDeviceUnits(5);
+        int legendGap = LogicalToDeviceUnits(4);
+        float labelY = plot.Top - (Theme.Body.Height * 2) - legendGap - LogicalToDeviceUnits(4);
         g.DrawString(preyLabel, Theme.Body, preyBrush, plot.Left, labelY);
-        float predatorWidth = g.MeasureString(predatorLabel, Theme.Body).Width;
-        g.DrawString(predatorLabel, Theme.Body, predatorBrush, plot.Right - predatorWidth, labelY);
+        g.DrawString(predatorLabel, Theme.Body, predatorBrush, plot.Left, labelY + Theme.Body.Height + legendGap);
     }
 
     private static void DrawPolarizationLegend(Graphics g, Rectangle plot)
