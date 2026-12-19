@@ -1,6 +1,7 @@
 using BoidsLife.Core.Config;
 using BoidsLife.Core.Model;
 using BoidsLife.Core.Solver;
+using System.Diagnostics;
 
 namespace BoidsLife.Tests;
 
@@ -168,6 +169,39 @@ public class GenomeConfigAndControllerTests
         controller.Advance(10);
 
         Assert.That(controller.World.Tick, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void Controller_AdvanceInDifferentChunkSizes_ProducesIdenticalState()
+    {
+        Scenario scenario = new() { PreyCount = 30, PredatorCount = 2, Params = new SimParams { Seed = 7 } };
+        var oneChunk = new SimulationController(scenario);
+        var manyChunks = new SimulationController(scenario);
+        oneChunk.Play();
+        manyChunks.Play();
+
+        oneChunk.Advance(100);
+        foreach (int chunk in new[] { 1, 7, 3, 19, 2, 31, 11, 26 })
+        {
+            manyChunks.Advance(chunk);
+        }
+
+        Assert.That(manyChunks.World.Tick, Is.EqualTo(oneChunk.World.Tick));
+        Assert.That(manyChunks.World.Time, Is.EqualTo(oneChunk.World.Time));
+        Assert.That(manyChunks.World.Grid.ToFlatArray(), Is.EqualTo(oneChunk.World.Grid.ToFlatArray()));
+        Assert.That(manyChunks.World.Agents.Select(a => a.Position), Is.EqualTo(oneChunk.World.Agents.Select(a => a.Position)));
+        Assert.That(manyChunks.World.Agents.Select(a => a.Velocity), Is.EqualTo(oneChunk.World.Agents.Select(a => a.Velocity)));
+        Assert.That(manyChunks.World.Agents.Select(a => a.Energy), Is.EqualTo(oneChunk.World.Agents.Select(a => a.Energy)));
+    }
+
+    [Test]
+    public void SimulationWorkBudget_StopsAfterTimeBudget()
+    {
+        long now = 0;
+        var budget = new SimulationWorkBudget(TimeSpan.FromMilliseconds(10), () => now);
+        int completed = budget.Run(10, () => now += Stopwatch.Frequency * 6 / 1000);
+
+        Assert.That(completed, Is.EqualTo(2));
     }
 
     [Test]

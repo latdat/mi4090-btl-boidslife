@@ -21,7 +21,10 @@ internal sealed class WorkbenchForm : Form
     private readonly WorkbenchInspector _inspector;
     private readonly WorkbenchExportActions _exports;
     private int _framesInSecond;
-    private int _fps;
+    private int _ticksInSecond;
+    private int _requestedTicksInSecond;
+    private int _ticksPerSecond;
+    private bool _simulationSlow;
     private int? _selectedId;
     public WorkbenchForm(AppConfig config, string baseDirectory, string? initialPresetFile)
     {
@@ -33,7 +36,6 @@ internal sealed class WorkbenchForm : Form
         _controller = new SimulationController(ConfigLoader.LoadScenario(initialPath), _config.SampleEveryTicks);
         _controller.Attach(_canvas);
         _controller.Attach(_chart);
-
         Text = "Boids & Game of Life Workbench — MI4090";
         ClientSize = new Size(Px(1280), Px(660));
         MinimumSize = new Size(Px(1100), Px(620));
@@ -59,11 +61,9 @@ internal sealed class WorkbenchForm : Form
     private int Px(int logicalPixels) => AppUiScale.Pixels(logicalPixels);
 
     private string PresetDirectory => Path.Combine(_baseDirectory, _config.PresetDirectory);
-
     private string ExportDirectory => Path.IsPathRooted(_config.ExportDirectory)
         ? _config.ExportDirectory
         : Path.Combine(_baseDirectory, _config.ExportDirectory);
-
     /// <summary>Chạy trước <paramref name="ticks"/> bước (dùng khi chụp ảnh tự động) rồi chọn một tác tử để hiển thị Inspector.</summary>
     public void PreRun(int ticks, AgentKind? selectKind)
     {
@@ -81,7 +81,6 @@ internal sealed class WorkbenchForm : Form
 
         RefreshAll();
     }
-
     /// <summary>UC-06 (PNG): lưu ảnh toàn bộ cửa sổ.</summary>
     public void SaveWindowPng(string path)
     {
@@ -90,7 +89,6 @@ internal sealed class WorkbenchForm : Form
         WorkbenchExportActions.EnsureDirectory(path);
         bitmap.Save(path, System.Drawing.Imaging.ImageFormat.Png);
     }
-
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         switch (keyData)
@@ -108,7 +106,6 @@ internal sealed class WorkbenchForm : Form
                 return base.ProcessCmdKey(ref msg, keyData);
         }
     }
-
     private void BuildLayout()
     {
         Controls.Add(WorkbenchLayout.Build(_controlPanel, _canvas, _chart, _inspector, _exports, _status));
@@ -124,13 +121,21 @@ internal sealed class WorkbenchForm : Form
 
     private void OnFrame()
     {
-        RunGuarded(() => _controller.Advance(_controlPanel.SpeedBar.Value));
+        // Giữ thời gian còn lại của luồng UI cho việc vẽ và xử lý sự kiện.
+        int requestedTicks = _controlPanel.SpeedBar.Value;
+        int completedTicks = 0;
+        RunGuarded(() => completedTicks = _controller.AdvanceWithinBudget(requestedTicks));
         RefreshAll();
         _framesInSecond++;
+        _ticksInSecond += completedTicks;
+        _requestedTicksInSecond += requestedTicks;
         if (_frameClock.ElapsedMilliseconds >= 1000)
         {
-            _fps = _framesInSecond;
+            _ticksPerSecond = _ticksInSecond;
+            _simulationSlow = _ticksInSecond < _requestedTicksInSecond;
             _framesInSecond = 0;
+            _ticksInSecond = 0;
+            _requestedTicksInSecond = 0;
             _frameClock.Restart();
         }
     }
@@ -140,7 +145,7 @@ internal sealed class WorkbenchForm : Form
         World world = _controller.World;
         _status.Text = string.Create(CultureInfo.InvariantCulture,
             $" {(_controller.IsRunning ? "ĐANG CHẠY" : "TẠM DỪNG")} | Tick {world.Tick:N0} | t = {world.Time:0.0} s | Seed {world.Params.Seed} | " +
-            $"Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô | {_fps} FPS");
+            $"Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô | {_ticksPerSecond} tick/s{(_controller.IsRunning && _simulationSlow ? " | ĐANG CHẬM" : string.Empty)}");
         RefreshInspector();
         _canvas.Invalidate();
         _chart.Invalidate();
@@ -156,16 +161,13 @@ internal sealed class WorkbenchForm : Form
 
         _inspector.Refresh(info, _canvas);
     }
-
     private void SelectAtPosition(Vector2D position)
     {
         AgentInfo? info = _controller.SelectAgentAt(position);
         SelectAgent(info?.Id);
         RefreshAll();
     }
-
     private void SelectAgent(int? id) => _selectedId = id;
-
     private void OnPresetSelected()
     {
         if (_controlPanel.PresetBox.SelectedIndex < 0)
@@ -181,7 +183,6 @@ internal sealed class WorkbenchForm : Form
         });
         RefreshAll();
     }
-
     private void OnSliderChanged(WorkbenchControlPanel.SliderBinding binding)
     {
         double value = binding.Read(_controller.Scenario.Params) * binding.Bar.Value / 50;
@@ -246,4 +247,3 @@ internal sealed class WorkbenchForm : Form
         base.Dispose(disposing);
     }
 }
-

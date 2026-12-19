@@ -22,9 +22,11 @@ public sealed record AgentInfo(
 public sealed class SimulationController
 {
     private const double DefaultPickRadius = 18;
+    private static readonly TimeSpan FrameWorkBudget = TimeSpan.FromMilliseconds(10);
 
     private readonly List<ISimulationObserver> _observers = new();
     private readonly CsvTelemetryLogger _telemetry;
+    private readonly SimulationWorkBudget _frameBudget = new(FrameWorkBudget);
     private Scenario _scenario;
     private SimulationEngine _engine;
 
@@ -94,6 +96,10 @@ public sealed class SimulationController
             _engine.StepTick();
         }
     }
+
+    /// <summary>Chạy các tick được yêu cầu trong ngân sách của một frame UI, trả về số tick thực tế.</summary>
+    public int AdvanceWithinBudget(int requestedTicks) =>
+        IsRunning ? _frameBudget.Run(requestedTicks, _engine.StepTick) : 0;
 
     /// <summary>UC-04: dựng lại thế giới từ Preset hiện tại với cùng Seed.</summary>
     public void ResetSimulation()
