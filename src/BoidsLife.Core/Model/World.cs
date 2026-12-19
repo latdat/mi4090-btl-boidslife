@@ -7,7 +7,6 @@ namespace BoidsLife.Core.Model;
 /// </summary>
 public sealed class World
 {
-    private const double SpatialBucketSize = 80;
     private const double BirthScatterRadius = 6;
 
     private readonly List<AutonomousAgent> _agents = new();
@@ -16,21 +15,26 @@ public sealed class World
     private int _nextId = 1;
 
     public World(SimParams parameters)
-        : this(parameters, new SeededRandom(parameters.Seed))
+        : this(parameters, new SeededRandom(parameters.Seed), CreateSearch(parameters))
     {
     }
 
     public World(SimParams parameters, IRandomSource random)
+        : this(parameters, random, CreateSearch(parameters))
+    {
+    }
+
+    public World(SimParams parameters, IRandomSource random, INeighborSearch search)
     {
         parameters.Validate();
+        ArgumentNullException.ThrowIfNull(random);
+        ArgumentNullException.ThrowIfNull(search);
         _agentsView = _agents.AsReadOnly();
         Params = parameters;
         Random = random;
         Space = new TorusSpace(parameters.WorldWidth, parameters.WorldHeight);
         Grid = new LifeGrid(parameters.GridColumns, parameters.GridRows, Space);
-        _search = parameters.NeighborSearch == NeighborSearchKind.BruteForce
-            ? new BruteForceNeighborSearch(Space)
-            : new SpatialHashGrid(Space, SpatialBucketSize);
+        _search = search;
     }
 
     public SimParams Params { get; private set; }
@@ -160,5 +164,12 @@ public sealed class World
 
         Grid.Step();
         Grid.Seed(Random, Params.GrassSeedPerStep);
+    }
+
+    private static INeighborSearch CreateSearch(SimParams parameters)
+    {
+        parameters.Validate();
+        return NeighborSearchFactory.Create(
+            new TorusSpace(parameters.WorldWidth, parameters.WorldHeight), parameters.NeighborSearch);
     }
 }

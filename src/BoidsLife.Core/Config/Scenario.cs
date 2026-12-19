@@ -41,7 +41,9 @@ public static class WorldFactory
     public static World Build(Scenario scenario)
     {
         scenario.Validate();
-        var world = new World(scenario.Params);
+        var space = new TorusSpace(scenario.Params.WorldWidth, scenario.Params.WorldHeight);
+        var search = NeighborSearchFactory.Create(space, scenario.Params.NeighborSearch);
+        var world = new World(scenario.Params, new SeededRandom(scenario.Params.Seed), search);
         ApplyLifePattern(world, scenario);
         for (int i = 0; i < scenario.PreyCount; i++)
         {

@@ -11,6 +11,15 @@ public interface INeighborSearch
     void Query(Vector2D center, double radius, List<AutonomousAgent> results);
 }
 
+/// <summary>Chọn chiến lược tìm lân cận từ tham số mô phỏng.</summary>
+public static class NeighborSearchFactory
+{
+    public static INeighborSearch Create(TorusSpace space, NeighborSearchKind kind) =>
+        kind == NeighborSearchKind.BruteForce
+            ? new BruteForceNeighborSearch(space)
+            : new SpatialHashGrid(space, bucketSize: 80);
+}
+
 /// <summary>Duyệt toàn bộ, độ phức tạp O(N) mỗi truy vấn: dùng làm chuẩn đối chứng.</summary>
 public sealed class BruteForceNeighborSearch : INeighborSearch
 {

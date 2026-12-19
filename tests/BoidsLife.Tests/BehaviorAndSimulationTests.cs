@@ -150,4 +150,28 @@ public class BehaviorAndSimulationTests
             Assert.That(fromHash.Select(a => a.Id).Order(), Is.EqualTo(fromBrute.Select(a => a.Id).Order()));
         }
     }
+
+    [Test]
+    public void World_UsesInjectedNeighborSearchAndRebuildsEachTick()
+    {
+        var search = new SpyNeighborSearch();
+        var world = new World(new SimParams { GrassSeedPerStep = 0 }, new FixedRandom(0.5), search);
+        world.AddPrey(new Vector2D(100, 100), Vector2D.Zero);
+
+        world.StepSimulation(world.Params.Dt);
+        world.StepSimulation(world.Params.Dt);
+
+        Assert.That(search.RebuildCount, Is.EqualTo(2));
+    }
+
+    private sealed class SpyNeighborSearch : INeighborSearch
+    {
+        public int RebuildCount { get; private set; }
+
+        public void Rebuild(IReadOnlyList<AutonomousAgent> agents) => RebuildCount++;
+
+        public void Query(Vector2D center, double radius, List<AutonomousAgent> results)
+        {
+        }
+    }
 }
