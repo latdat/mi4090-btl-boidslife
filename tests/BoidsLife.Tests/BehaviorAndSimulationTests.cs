@@ -164,6 +164,75 @@ public class BehaviorAndSimulationTests
         Assert.That(search.RebuildCount, Is.EqualTo(2));
     }
 
+    [Test]
+    public void SpatialHash_UpdatesBucketAfterAgentCrossesBoundaryDuringTick()
+    {
+        SimParams parameters = new()
+        {
+            WeightSeparation = 0,
+            WeightAlignment = 0,
+            WeightCohesion = 0,
+            WeightSeek = 0,
+            WeightFlee = 0,
+            GrassSeedPerStep = 0,
+        };
+        var space = new TorusSpace(parameters.WorldWidth, parameters.WorldHeight);
+        var search = new SpatialHashGrid(space, 80);
+        var world = new World(parameters, new FixedRandom(0.5), search);
+        world.AddPrey(new Vector2D(79, 100), new Vector2D(140, 0));
+        AutonomousAgent stationary = world.AddPrey(new Vector2D(82, 100), Vector2D.Zero);
+
+        world.StepSimulation(parameters.Dt);
+
+        List<AutonomousAgent> neighbors = world.GetNeighbors(stationary.Position, 2, AgentKind.Prey, stationary);
+
+        Assert.That(neighbors.Select(agent => agent.Id), Is.EquivalentTo(new[] { 1 }));
+    }
+
+    [Test]
+    public void BruteForceAndSpatialHash_KeepTheSameNeighborSetsAcrossTicks()
+    {
+        Scenario scenario = new()
+        {
+            PreyCount = 60,
+            PredatorCount = 3,
+            Params = new SimParams
+            {
+                InitialPreyEnergy = 100_000,
+                InitialPredatorEnergy = 100_000,
+                PreyReproduceEnergy = 1_000_000,
+                PredatorReproduceEnergy = 1_000_000,
+                GrassSeedPerStep = 0,
+                Seed = 42,
+            },
+        };
+        var brute = new SimulationEngine(WorldFactory.Build(scenario with { Params = scenario.Params with { NeighborSearch = NeighborSearchKind.BruteForce } }));
+        var hash = new SimulationEngine(WorldFactory.Build(scenario with { Params = scenario.Params with { NeighborSearch = NeighborSearchKind.SpatialHash } }));
+
+        for (int tick = 0; tick < 40; tick++)
+        {
+            brute.World.RefreshIndex();
+            hash.World.RefreshIndex();
+            foreach (AutonomousAgent expected in brute.World.Agents)
+            {
+                AutonomousAgent actual = hash.World.Agents.Single(agent => agent.Id == expected.Id);
+                AssertNeighborSetEqual(brute.World, hash.World, expected, actual, expected.Genes.VisionRadius, expected.Kind);
+                AssertNeighborSetEqual(brute.World, hash.World, expected, actual, brute.World.Params.SeparationRadius, expected.Kind);
+                AssertNeighborSetEqual(brute.World, hash.World, expected, actual, expected.Genes.VisionRadius, AgentKind.Predator);
+            }
+
+            brute.StepTick();
+            hash.StepTick();
+        }
+    }
+
+    private static void AssertNeighborSetEqual(World first, World second, AutonomousAgent firstAgent, AutonomousAgent secondAgent, double radius, AgentKind kind)
+    {
+        int[] firstIds = first.GetNeighbors(firstAgent.Position, radius, kind, firstAgent).Select(agent => agent.Id).Order().ToArray();
+        int[] secondIds = second.GetNeighbors(secondAgent.Position, radius, kind, secondAgent).Select(agent => agent.Id).Order().ToArray();
+        Assert.That(secondIds, Is.EqualTo(firstIds), $"Neighbor set diverged for agent {firstAgent.Id} at tick {first.Tick}.");
+    }
+
     private sealed class SpyNeighborSearch : INeighborSearch
     {
         public int RebuildCount { get; private set; }

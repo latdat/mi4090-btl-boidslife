@@ -11,6 +11,12 @@ public interface INeighborSearch
     void Query(Vector2D center, double radius, List<AutonomousAgent> results);
 }
 
+/// <summary>Cập nhật vị trí một tác tử sau khi nó đã di chuyển trong tick tuần tự.</summary>
+internal interface IIncrementalNeighborSearch
+{
+    void Update(AutonomousAgent agent);
+}
+
 /// <summary>Chọn chiến lược tìm lân cận từ tham số mô phỏng.</summary>
 public static class NeighborSearchFactory
 {

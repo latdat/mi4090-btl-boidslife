@@ -2,7 +2,7 @@
 namespace BoidsLife.Core.Model;
 
 /// <summary>Phân hoạch không gian bằng lưới băm: mỗi truy vấn chỉ duyệt các ô lân cận, kỳ vọng O(1) khi mật độ đều.</summary>
-public sealed class SpatialHashGrid : INeighborSearch
+public sealed class SpatialHashGrid : INeighborSearch, IIncrementalNeighborSearch
 {
     private readonly TorusSpace _space;
     private readonly int _columns;
@@ -10,6 +10,7 @@ public sealed class SpatialHashGrid : INeighborSearch
     private readonly double _bucketWidth;
     private readonly double _bucketHeight;
     private readonly List<AutonomousAgent>[] _buckets;
+    private readonly Dictionary<AutonomousAgent, int> _agentBuckets = new();
 
     public SpatialHashGrid(TorusSpace space, double bucketSize)
     {
@@ -32,6 +33,7 @@ public sealed class SpatialHashGrid : INeighborSearch
 
     public void Rebuild(IReadOnlyList<AutonomousAgent> agents)
     {
+        _agentBuckets.Clear();
         foreach (List<AutonomousAgent> bucket in _buckets)
         {
             bucket.Clear();
@@ -39,11 +41,25 @@ public sealed class SpatialHashGrid : INeighborSearch
 
         foreach (AutonomousAgent agent in agents)
         {
-            Vector2D position = _space.Wrap(agent.Position);
-            int column = Math.Min((int)(position.X / _bucketWidth), _columns - 1);
-            int row = Math.Min((int)(position.Y / _bucketHeight), _rows - 1);
-            _buckets[column * _rows + row].Add(agent);
+            AddToBucket(agent);
         }
+    }
+
+    public void Update(AutonomousAgent agent)
+    {
+        int newBucket = GetBucketIndex(agent.Position);
+        if (_agentBuckets.TryGetValue(agent, out int oldBucket))
+        {
+            if (oldBucket == newBucket)
+            {
+                return;
+            }
+
+            _buckets[oldBucket].Remove(agent);
+        }
+
+        _buckets[newBucket].Add(agent);
+        _agentBuckets[agent] = newBucket;
     }
 
     public void Query(Vector2D center, double radius, List<AutonomousAgent> results)
@@ -82,4 +98,19 @@ public sealed class SpatialHashGrid : INeighborSearch
     }
 
     private static int Mod(int value, int size) => ((value % size) + size) % size;
+
+    private void AddToBucket(AutonomousAgent agent)
+    {
+        int bucket = GetBucketIndex(agent.Position);
+        _buckets[bucket].Add(agent);
+        _agentBuckets[agent] = bucket;
+    }
+
+    private int GetBucketIndex(Vector2D position)
+    {
+        Vector2D wrapped = _space.Wrap(position);
+        int column = Math.Min((int)(wrapped.X / _bucketWidth), _columns - 1);
+        int row = Math.Min((int)(wrapped.Y / _bucketHeight), _rows - 1);
+        return column * _rows + row;
+    }
 }
