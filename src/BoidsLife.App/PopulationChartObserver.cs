@@ -14,7 +14,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
 
     private int LeftMargin => LogicalToDeviceUnits(52);
     private int RightMargin => LogicalToDeviceUnits(52);
-    private int TopMargin => LogicalToDeviceUnits(38);
+    private int TopMargin => LogicalToDeviceUnits(58);
     private int BottomMargin => LogicalToDeviceUnits(38);
 
     private readonly List<(double Time, int Prey, int Predator, double Polarization)> _history = new();
@@ -60,7 +60,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
             return;
         }
 
-        int gap = LogicalToDeviceUnits(12);
+        int gap = LogicalToDeviceUnits(28);
         int polarizationHeight = Math.Max(LogicalToDeviceUnits(52), chart.Height / 4);
         int populationHeight = chart.Height - polarizationHeight - gap;
         if (populationHeight < 40)
@@ -156,13 +156,17 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
     {
         using var preyBrush = new SolidBrush(Theme.PreyColor);
         using var predatorBrush = new SolidBrush(Theme.PredatorColor);
-        g.DrawString("— Con mồi (trái)", Theme.Body, preyBrush, plot.Left, Theme.Bold.Height + 8);
-        g.DrawString("— Kẻ săn mồi (phải)", Theme.Body, predatorBrush, plot.Left + LogicalToDeviceUnits(150), Theme.Bold.Height + 8);
+        const string preyLabel = "— Con mồi (trái)";
+        const string predatorLabel = "— Kẻ săn mồi (phải)";
+        float labelY = plot.Top - Theme.Body.Height - LogicalToDeviceUnits(5);
+        g.DrawString(preyLabel, Theme.Body, preyBrush, plot.Left, labelY);
+        float predatorWidth = g.MeasureString(predatorLabel, Theme.Body).Width;
+        g.DrawString(predatorLabel, Theme.Body, predatorBrush, plot.Right - predatorWidth, labelY);
     }
 
     private static void DrawPolarizationLegend(Graphics g, Rectangle plot)
     {
         using var polarizationBrush = new SolidBrush(Theme.Green);
-        g.DrawString("— Phân cực φ (0–1)", Theme.Body, polarizationBrush, plot.Left, plot.Top - Theme.Body.Height - 2);
+        g.DrawString("— Phân cực φ (0–1)", Theme.Body, polarizationBrush, plot.Left, plot.Top - Theme.Body.Height - 5);
     }
 }
