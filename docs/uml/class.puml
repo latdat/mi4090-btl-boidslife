@@ -1,0 +1,97 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ lớp tổng quan · HEAD 58d644a
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam classFontSize 12
+skinparam classAttributeFontSize 12
+skinparam classHeaderFontSize 12
+skinparam packageFontSize 12
+skinparam ArrowFontSize 12
+skinparam noteFontSize 12
+hide members
+
+package "BoidsLife.Core.Model" as Model {
+  enum "AgentKind" as M_AgentKind
+  enum "NeighborSearchKind" as M_NeighborSearchKind
+  interface "IRandomSource" as M_IRandomSource
+  class "SeededRandom" as M_SeededRandom
+  class "Vector2D" as M_Vector2D <<struct>>
+  class "TorusSpace" as M_TorusSpace <<struct>>
+  class "GridCell" as M_GridCell <<struct>>
+  class "LifeGrid" as M_LifeGrid
+  class "SimParams" as M_SimParams <<record>>
+  class "Genome" as M_Genome
+  interface "INeighborSearch" as M_INeighborSearch
+  interface "IIncrementalNeighborSearch" as M_IIncrementalNeighborSearch
+  class "NeighborSearchFactory" as M_NeighborSearchFactory <<static>>
+  class "BruteForceNeighborSearch" as M_BruteForceNeighborSearch
+  class "SpatialHashGrid" as M_SpatialHashGrid
+  interface "ISteeringBehavior" as M_ISteeringBehavior
+  class "Separation" as M_Separation
+  class "Alignment" as M_Alignment
+  class "Cohesion" as M_Cohesion
+  class "SeekFood" as M_SeekFood
+  class "FleePredator" as M_FleePredator
+  abstract class "AutonomousAgent" as M_AutonomousAgent
+  class "Boid" as M_Boid
+  class "Predator" as M_Predator
+  class "World" as M_World
+  class "FlockMetrics" as M_FlockMetrics <<static>>
+  class "SimulationException" as M_SimulationException
+  class "InvalidParameterException" as M_InvalidParameterException
+  class "CustomConfigException" as M_CustomConfigException
+}
+
+package "BoidsLife.Core.Config" as Config {
+  enum "LifePattern" as C_LifePattern
+  class "AppConfig" as C_AppConfig <<record>>
+  class "Scenario" as C_Scenario <<record>>
+  class "WorldFactory" as C_WorldFactory <<static>>
+  class "ConfigLoader" as C_ConfigLoader <<static>>
+}
+
+package "BoidsLife.Core.Solver" as Solver {
+  class "AgentView" as S_AgentView <<record>>
+  class "SimSnapshot" as S_SimSnapshot
+  interface "ISimulationObserver" as S_ISimulationObserver
+  class "SimulationEngine" as S_SimulationEngine
+  class "AgentInfo" as S_AgentInfo <<record>>
+  class "SimulationController" as S_SimulationController
+  class "CsvTelemetryLogger" as S_CsvTelemetryLogger
+  class "SimulationWorkBudget" as S_SimulationWorkBudget
+  class "BenchmarkResult" as S_BenchmarkResult <<record>>
+  class "HeadlessRunner" as S_HeadlessRunner <<static>>
+}
+
+package "BoidsLife.App" as App {
+  class "Program" as A_Program <<static>>
+  class "WorkbenchForm" as A_WorkbenchForm
+  class "WorkbenchControlPanel" as A_WorkbenchControlPanel
+  class "WorkbenchInspector" as A_WorkbenchInspector
+  class "WorkbenchExportActions" as A_WorkbenchExportActions
+  class "WorkbenchLayout" as A_WorkbenchLayout <<static>>
+  class "AppUiScale" as A_AppUiScale <<static>>
+  class "CanvasRenderer" as A_CanvasRenderer
+  class "PopulationChartObserver" as A_PopulationChartObserver
+  class "Theme" as A_Theme <<static>>
+  class "BorderPanel" as A_BorderPanel
+}
+
+M_Boid --|> M_AutonomousAgent
+M_Predator --|> M_AutonomousAgent
+M_SpatialHashGrid ..|> M_INeighborSearch
+M_SpatialHashGrid ..|> M_IIncrementalNeighborSearch
+M_World *-- M_LifeGrid : creates
+M_World o-- M_INeighborSearch : constructor injection
+S_SimulationController --> C_Scenario : current preset
+
+note bottom of Model
+  Overview shows names only. Detailed signatures, relationships and evidence are in
+  class_model_core*.puml, class_agents.puml and class_solver_app.puml.
+end note
+@enduml

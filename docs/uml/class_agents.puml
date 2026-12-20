@@ -1,0 +1,118 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ lớp chi tiết · Agents và Steering Strategies · HEAD 58d644a
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam classFontSize 12
+skinparam classAttributeFontSize 12
+skinparam classHeaderFontSize 12
+skinparam packageFontSize 12
+skinparam ArrowFontSize 12
+skinparam noteFontSize 12
+skinparam nodesep 10
+skinparam ranksep 8
+
+enum AgentKind {
+  Prey
+  Predator
+}
+
+interface ISteeringBehavior {
+  + CalculateForce(self : AutonomousAgent, world : World) : Vector2D
+}
+
+together {
+  class Separation {
+    + CalculateForce(self : AutonomousAgent, world : World) : Vector2D
+  }
+  class Alignment {
+    + CalculateForce(self : AutonomousAgent, world : World) : Vector2D
+  }
+  class Cohesion {
+    + CalculateForce(self : AutonomousAgent, world : World) : Vector2D
+  }
+  class SeekFood {
+    + CalculateForce(self : AutonomousAgent, world : World) : Vector2D
+  }
+  class FleePredator {
+    + CalculateForce(self : AutonomousAgent, world : World) : Vector2D
+  }
+}
+
+abstract class AutonomousAgent {
+  - _behaviors : List<(ISteeringBehavior, Func<AutonomousAgent, SimParams, double>)>
+  # AutonomousAgent(id : int, position : Vector2D, velocity : Vector2D, energy : double, genes : Genome, mass : double)
+  + Id : int
+  + {abstract} Kind : AgentKind
+  + Position : Vector2D
+  + Velocity : Vector2D
+  + Energy : double
+  + Genes : Genome
+  + Mass : double
+  + IsDead : bool
+  + AddBehavior(behavior : ISteeringBehavior, weightOf : Func<AutonomousAgent, SimParams, double>) : void
+  + CalculateSteering(world : World) : Vector2D
+  + {abstract} Update(dt : double, world : World) : void
+  + {abstract} FindFoodTarget(world : World) : Vector2D?
+  + CanReproduce(parameters : SimParams) : bool
+  + Reproduce(childId : int, childPosition : Vector2D, childGenes : Genome) : AutonomousAgent
+  + ConsumeEnergy(amount : double) : void
+  + GainEnergy(amount : double) : void
+  + Kill() : void
+  # {abstract} BaseEnergyCost(parameters : SimParams) : double
+  # {abstract} ReproduceThreshold(parameters : SimParams) : double
+  # {abstract} CreateOffspring(id : int, position : Vector2D, velocity : Vector2D, genes : Genome, energy : double) : AutonomousAgent
+  # Move(dt : double, world : World) : void
+}
+
+class Boid {
+  + Boid(id : int, position : Vector2D, velocity : Vector2D, energy : double, genes : Genome)
+  + Kind : AgentKind
+  + Update(dt : double, world : World) : void
+  + FindFoodTarget(world : World) : Vector2D?
+  + ForageFood(world : World) : void
+}
+class Predator {
+  + Predator(id : int, position : Vector2D, velocity : Vector2D, energy : double, genes : Genome)
+  + Kind : AgentKind
+  + Update(dt : double, world : World) : void
+  + FindFoodTarget(world : World) : Vector2D?
+  + HuntPrey(world : World) : void
+}
+
+class Genome
+class World
+class Vector2D <<struct>>
+class SimParams <<record>>
+
+Separation ..|> ISteeringBehavior
+Alignment ..|> ISteeringBehavior
+Cohesion ..|> ISteeringBehavior
+SeekFood ..|> ISteeringBehavior
+FleePredator ..|> ISteeringBehavior
+Boid --|> AutonomousAgent
+Predator --|> AutonomousAgent
+AutonomousAgent --> ISteeringBehavior : behavior + weight
+AutonomousAgent --> Genome : Genes
+AutonomousAgent --> SimParams : validation / thresholds
+AutonomousAgent ..> World : Update / Move
+ISteeringBehavior ..> World : CalculateForce
+ISteeringBehavior --> Vector2D : returns
+Boid ..> World : ForageFood
+Predator ..> World : HuntPrey
+
+Separation -[hidden]right-> Alignment
+Alignment -[hidden]right-> Cohesion
+Cohesion -[hidden]right-> SeekFood
+SeekFood -[hidden]right-> FleePredator
+AutonomousAgent -[hidden]down-> Boid
+Boid -[hidden]right-> Predator
+
+note bottom of AutonomousAgent
+  The base class owns the weighted behavior list. Boid and Predator
+  implement the abstract update, target, energy and offspring hooks.
+end note
+@enduml

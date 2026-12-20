@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+title Mô hình hệ sinh thái ba tầng và dòng năng lượng · HEAD 58d644a
+top to bottom direction
+skinparam shadowing false
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam classFontSize 12
+skinparam classAttributeFontSize 12
+skinparam classHeaderFontSize 12
+skinparam packageFontSize 12
+skinparam ArrowFontSize 12
+skinparam noteFontSize 12
+
+rectangle "Tầng 1 · Cỏ" as Grass {
+  card "LifeGrid\nGridCell / Conway" as LifeGrid
+}
+rectangle "Tầng 2 · Con mồi" as Prey {
+  card "Boid\nAutonomousAgent" as Boid
+}
+rectangle "Tầng 3 · Kẻ săn mồi" as PredatorLayer {
+  card "Predator\nAutonomousAgent" as Predator
+}
+
+Boid --> LifeGrid : ForageFood\nTryConsumeAt(Position)\n+ GrassEnergy
+Predator --> Boid : HuntPrey\nFindNearest(Prey)\nprey.Kill()\n+ CatchEnergy
+
+note right of LifeGrid
+  World.StepSimulation gọi Grid.Step()
+  và Grid.Seed() khi Tick % LifeStepInterval == 0.
+end note
+note right of Boid
+  Boid.Update gọi Move rồi ForageFood.
+  Ăn cỏ làm Energy tăng GrassEnergy.
+end note
+note right of Predator
+  Predator.Update gọi Move rồi HuntPrey.
+  Bắt mồi gọi prey.Kill() và tăng CatchEnergy.
+end note
+@enduml

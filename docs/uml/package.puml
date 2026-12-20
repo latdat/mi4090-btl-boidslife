@@ -1,0 +1,54 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ gói và phụ thuộc dự án BoidsLife · HEAD 58d644a
+top to bottom direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam classFontSize 12
+skinparam classAttributeFontSize 12
+skinparam classHeaderFontSize 12
+skinparam packageFontSize 12
+skinparam ArrowFontSize 12
+skinparam noteFontSize 12
+
+package "BoidsLife.Core.Model" as Model
+package "BoidsLife.Core.Config" as Config
+package "BoidsLife.Core.Solver" as Solver
+package "BoidsLife.App" as App
+package "BoidsLife.Bench" as Bench
+package "BoidsLife.Tests" as Tests
+
+Config ..> Model : SimParams / World / search
+Solver ..> Model : domain and snapshots
+Solver ..> Config : Scenario / WorldFactory
+App ..> Model : agents and params
+App ..> Config : config and presets
+App ..> Solver : controller and observers
+Bench ..> Config : scenarios
+Bench ..> Solver : HeadlessRunner
+Tests ..> Model : model tests
+Tests ..> Config : config tests
+Tests ..> Solver : solver tests
+
+note right of Model
+  BoidsLife.Core.csproj contains Model,
+  Config and Solver namespaces.
+end note
+note bottom of App
+  BoidsLife.App.csproj references BoidsLife.Core.
+end note
+note bottom of Bench
+  BoidsLife.Bench.csproj references BoidsLife.Core.
+end note
+note bottom of Tests
+  Tests project references BoidsLife.Core.
+end note
+
+Model -[hidden]down-> Config
+Config -[hidden]down-> Solver
+Solver -[hidden]down-> App
+App -[hidden]down-> Bench
+Bench -[hidden]down-> Tests
+@enduml

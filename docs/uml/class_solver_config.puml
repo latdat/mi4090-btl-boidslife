@@ -1,0 +1,169 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ lớp chi tiết · Solver và Config · HEAD 58d644a
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam defaultFontName DejaVu Sans Condensed
+skinparam classFontName DejaVu Sans Condensed
+skinparam classAttributeFontName DejaVu Sans Condensed
+skinparam classHeaderFontName DejaVu Sans Condensed
+skinparam ArrowFontName DejaVu Sans Condensed
+skinparam classFontSize 12
+skinparam classAttributeFontSize 12
+skinparam classHeaderFontSize 12
+skinparam packageFontSize 12
+skinparam ArrowFontSize 12
+skinparam noteFontSize 12
+skinparam nodesep -10
+skinparam ranksep -10
+
+  enum "LifePattern" as C_LifePattern {
+    Random
+    BlockAndBlinker
+    Empty
+  }
+  class "AppConfig" as C_AppConfig <<record>> {
+    + PresetDirectory : string
+    + ExportDirectory : string
+    + DefaultPreset : string
+    + SampleEveryTicks : int
+  }
+  class "Scenario" as C_Scenario <<record>> {
+    + Name : string
+    + Description : string
+    + Params : SimParams
+    + PreyCount : int
+    + PredatorCount : int
+    + LifePattern : LifePattern
+    + LifeDensity : double
+    + Validate() : void
+  }
+  class "WorldFactory" as C_WorldFactory <<static>> {
+    + Build(scenario : Scenario) : World
+    + PlaceBlock(grid : LifeGrid,\n  column : int, row : int) : void
+    + PlaceBlinker(grid : LifeGrid,\n  column : int, row : int) : void
+  }
+  class "ConfigLoader" as C_ConfigLoader <<static>> {
+    + LoadAppConfig(path : string) : AppConfig
+    + LoadScenario(path : string) : Scenario
+    + ParseScenario(json : string) : Scenario
+    + ToJson(scenario : Scenario) : string
+  }
+
+  class "AgentView" as S_AgentView <<record>> {
+    + Id : int
+    + Kind : AgentKind
+    + Position : Vector2D
+    + Velocity : Vector2D
+    + Energy : double
+  }
+  class "SimSnapshot" as S_SimSnapshot {
+    + Tick : int
+    + Time : double
+    + WorldWidth : double
+    + WorldHeight : double
+    + GridColumns : int
+    + GridRows : int
+    + LifeCells : bool[]
+    + Agents : IReadOnlyList<\n  AgentView>
+    + PreyCount : int
+    + PredatorCount : int
+    + AliveCells : int
+    + AveragePreySpeed : double
+    + AveragePredatorSpeed : double
+    + PreyPolarization : double
+  }
+  interface "ISimulationObserver" as S_ISimulationObserver {
+    + OnSimulationTick(snapshot :\n  SimSnapshot) : void
+  }
+  class "SimulationEngine" as S_SimulationEngine {
+    - _observers : List<\n  ISimulationObserver>
+    + SimulationEngine(world : World)
+    + World : World
+    + ObserverCount : int
+    + Attach(observer :\n  ISimulationObserver) : void
+    + Detach(observer :\n  ISimulationObserver) : void
+    + StepTick() : void
+    + NotifyTick(snapshot :\n  SimSnapshot) : void
+    + BuildSnapshot() : SimSnapshot
+  }
+  class "AgentInfo" as S_AgentInfo <<record>> {
+    + Id : int
+    + Kind : AgentKind
+    + Position : Vector2D
+    + Speed : double
+    + Energy : double
+    + MaxSpeed : double
+    + VisionRadius : double
+    + Weights : IReadOnlyList<double>
+  }
+  class "SimulationWorkBudget" as S_SimulationWorkBudget {
+    + SimulationWorkBudget(budget : TimeSpan,\n  timestamp : Func<long>?)
+    + Run(requestedTicks : int, step : Action) : int
+  }
+  class "SimulationController" as S_SimulationController {
+    - _observers : List<ISimulationObserver>
+    - _telemetry : CsvTelemetryLogger
+    - _frameBudget : SimulationWorkBudget
+    + SimulationController(scenario : Scenario,\n  sampleEveryTicks : int)
+    + IsRunning : bool
+    + Scenario : Scenario
+    + World : World
+    + Attach(observer : ISimulationObserver) : void
+    + Detach(observer : ISimulationObserver) : void
+    + LoadPreset(path : string) : void
+    + LoadScenario(scenario : Scenario) : void
+    + UpdateParams(updated : SimParams) : void
+    + Play() : void
+    + Pause() : void
+    + StepTick() : void
+    + Advance(ticks : int) : void
+    + AdvanceWithinBudget(requestedTicks : int) : int
+    + ResetSimulation() : void
+    + SelectAgentAt(position : Vector2D,\n  pickRadius : double) : AgentInfo?
+    + InspectAgent(id : int) : AgentInfo?
+    + ExportCsv(path : string) : void
+  }
+  class "CsvTelemetryLogger" as S_CsvTelemetryLogger {
+    + CsvTelemetryLogger(sampleEveryTicks : int)
+    + RowCount : int
+    + OnSimulationTick(snapshot :\n  SimSnapshot) : void
+    + Clear() : void
+    + WriteTo(path : string) : void
+  }
+  class "BenchmarkResult" as S_BenchmarkResult <<record>>
+  class "HeadlessRunner" as S_HeadlessRunner <<static>> {
+    + Run(scenario : Scenario, steps : int) : BenchmarkResult
+  }
+
+  class "World" as M_World
+  class "LifeGrid" as M_LifeGrid
+  class "SimParams" as M_SimParams <<record>>
+  enum "AgentKind" as M_AgentKind
+  class "Vector2D" as M_Vector2D <<struct>>
+S_CsvTelemetryLogger ..|> S_ISimulationObserver
+S_SimulationEngine o-- M_World
+S_SimulationEngine o-- S_ISimulationObserver
+S_SimulationController --> S_SimulationEngine
+S_SimulationController --> S_SimulationWorkBudget
+S_SimulationController --> S_CsvTelemetryLogger
+S_SimulationController --> C_Scenario
+S_SimulationController ..> C_WorldFactory
+C_ConfigLoader ..> C_Scenario
+C_ConfigLoader ..> C_AppConfig
+C_WorldFactory ..> C_Scenario
+C_WorldFactory ..> M_World
+C_WorldFactory ..> M_LifeGrid
+S_SimulationEngine ..> S_SimSnapshot
+S_SimSnapshot o-- S_AgentView
+C_Scenario --> M_SimParams
+S_AgentView --> M_AgentKind
+S_AgentView --> M_Vector2D
+S_AgentInfo --> M_AgentKind
+S_AgentInfo --> M_Vector2D
+
+@enduml

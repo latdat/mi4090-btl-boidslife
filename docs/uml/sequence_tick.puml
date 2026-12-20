@@ -1,0 +1,56 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ tuần tự một tick · UI timer đến Observer · HEAD 58d644a
+skinparam shadowing false
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam sequenceMessageFontSize 12
+skinparam sequenceParticipantFontSize 12
+skinparam sequenceActorFontSize 12
+skinparam noteFontSize 12
+skinparam sequenceMessageSpacing 0
+skinparam sequenceBoxPadding 0
+<style>
+participant {
+  Padding 0
+}
+</style>
+
+participant "Workbench\nForm" as form
+participant "Simulation\nController" as controller
+participant "SimulationWork\nBudget" as budget
+participant "Simulation\nEngine" as engine
+participant World as world
+participant "Canvas\nRenderer" as canvas
+participant "PopulationChart\nObserver" as chart
+participant "CsvTelemetry\nLogger" as csv
+
+loop mỗi tick còn trong ngân sách\ncompleted < requestedTicks; completed = 0 hoặc elapsed < 10 ms
+  alt System.Windows.Forms.Timer.Tick (16 ms)
+    form -> controller : AdvanceWithinBudget(SpeedBar.Value)
+    controller -> budget : Run(requestedTicks, _engine.StepTick)
+    budget -> engine : StepTick()
+  else User presses STEP or Right
+    form -> controller : StepTick()
+    controller -> engine : StepTick()
+  end
+
+  engine -> world : StepSimulation(World.Params.Dt)
+  activate world
+  world -> world : RefreshIndex(); foreach _agents.ToArray()\nagent.Update(dt, this); incremental.Update(agent)
+  world -> world : ResolveBirths(); RemoveAll(IsDead)
+  opt Tick % LifeStepInterval == 0
+    world -> world : LifeGrid.Step(); LifeGrid.Seed(Random, GrassSeedPerStep)
+  end
+  world -> world : Tick++
+  deactivate world
+
+  opt _observers.Count > 0
+    engine -> engine : BuildSnapshot()\n(tính FlockMetrics.Polarization)
+    engine -> engine : NotifyTick(snapshot)
+    engine -> canvas : OnSimulationTick(snapshot)
+    engine -> chart : OnSimulationTick(snapshot)
+    engine -> csv : OnSimulationTick(snapshot)
+  end
+end
+@enduml

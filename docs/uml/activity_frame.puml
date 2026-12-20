@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ hoạt động một khung hình · HEAD 58d644a
+skinparam shadowing false
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam activityFontSize 12
+skinparam activityArrowFontSize 12
+skinparam noteFontSize 12
+skinparam nodesep 8
+skinparam ranksep 8
+
+start
+:WorkbenchForm.OnFrame();
+:requestedTicks = SpeedBar.Value;
+:SimulationController.AdvanceWithinBudget(requestedTicks);
+if (IsRunning?) then (có)
+  partition "SimulationWorkBudget.Run" {
+    :started = timestamp;
+    :completed = 0;
+    while (completed < requestedTicks?) is (còn tick)
+      if (completed > 0 và elapsed ≥ 10 ms?) then (có)
+        break
+      else (không)
+        :SimulationEngine.StepTick();
+        note right
+          Chi tiết một StepTick ở Hình 4.10.
+          Điều kiện ngân sách đúng theo
+          SimulationWorkBudget.cs:32-40.
+        end note
+        :completed++;
+      endif
+    endwhile (hết)
+  }
+else (không)
+  :số tick thực tế = 0;
+endif
+:RefreshAll();
+stop
+@enduml

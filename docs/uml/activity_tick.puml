@@ -1,0 +1,53 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ hoạt động một SimulationEngine.StepTick · HEAD 58d644a
+skinparam shadowing false
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam activityFontSize 12
+skinparam activityArrowFontSize 12
+skinparam noteFontSize 12
+skinparam nodesep 8
+skinparam ranksep 0
+
+start
+partition "SimulationEngine" {
+  :SimulationEngine.StepTick();
+}
+partition "World" {
+  :World.StepSimulation(World.Params.Dt);
+  :RefreshIndex() / _search.Rebuild(_agents);
+  while (còn tác tử trong bản sao _agents?) is (còn)
+    if (agent.IsDead?) then (có)
+      :bỏ qua agent;
+    else (không)
+      :agent.Update(dt, this);
+      if (search hỗ trợ IIncrementalNeighborSearch?) then (có)
+        :IIncrementalNeighborSearch.Update(agent);
+      else (không)
+      endif
+    endif
+  endwhile (hết)
+  :ResolveBirths();
+  :_agents.RemoveAll(a => a.IsDead);
+  if (Tick % LifeStepInterval == 0?) then (có)
+    :LifeGrid.Step(); LifeGrid.Seed(Random, GrassSeedPerStep);
+  else (không)
+  endif
+  :Tick++;
+  note right
+    Thứ tự đúng theo World.StepSimulation:116-133.
+  end note
+}
+partition "SimulationEngine" {
+  if (_observers.Count > 0?) then (có)
+    :BuildSnapshot()\n(tính Polarization);
+    note right
+      BuildSnapshot tính FlockMetrics.Polarization(World.Agents).
+    end note
+    :NotifyTick(snapshot);
+  else (không)
+  endif
+}
+stop
+@enduml

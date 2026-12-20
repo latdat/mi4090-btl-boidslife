@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ trạng thái vòng đời tác tử
+top to bottom direction
+skinparam shadowing false
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam classFontSize 12
+skinparam classAttributeFontSize 12
+skinparam classHeaderFontSize 12
+skinparam packageFontSize 12
+skinparam ArrowFontSize 12
+skinparam noteFontSize 12
+
+[*] --> Alive
+state "Alive\n(IsDead = false)" as Alive
+state "Dead\n(IsDead = true)" as Dead
+
+Alive --> Alive : Update(dt, world) / Move
+Alive --> Alive : CanReproduce && Reproduce\n(Energy /= 2, tạo offspring)
+Alive --> Alive : GainEnergy(amount)
+Alive --> Dead : ConsumeEnergy(amount)\nEnergy <= 0 / Kill()
+Alive --> Dead : Predator.HuntPrey\nprey.Kill()
+Dead --> [*] : World.RemoveAll(a => a.IsDead)
+
+note right of Alive
+  Boid và Predator đều kế thừa
+  AutonomousAgent. Code không có
+  trạng thái Reproducing riêng.
+end note
+
+note bottom of Dead
+  World.cs:129-130 xóa tác tử chết sau khi
+  ResolveBirths hoàn tất trong mỗi tick.
+  SimulationEngine.cs:58-64 gọi World.StepSimulation
+  rồi mới dựng snapshot và NotifyTick.
+  Các tác tử chết không được cập nhật tiếp trong vòng lặp.
+end note
+
+@enduml

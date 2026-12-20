@@ -1,0 +1,62 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ Use Case của Workbench BoidsLife · HEAD 58d644a
+left to right direction
+skinparam shadowing false
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam classFontSize 12
+skinparam classAttributeFontSize 12
+skinparam classHeaderFontSize 12
+skinparam packageFontSize 12
+skinparam ArrowFontSize 12
+skinparam noteFontSize 12
+
+actor "Người dùng" as User
+rectangle "BoidsLife Workbench" {
+  usecase "UC-01\nNạp Preset JSON" as UC1
+  usecase "UC-02\nĐổi tham số động" as UC2
+  usecase "UC-03\nStart / Pause / Step" as UC3
+  usecase "UC-04\nReset mô phỏng" as UC4
+  usecase "UC-05\nChọn và inspect agent" as UC5
+  usecase "UC-06a\nXuất CSV" as UC6
+  usecase "UC-06b\nChụp PNG" as UC7
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+User --> UC6
+User --> UC7
+
+note right of UC1
+  WorkbenchForm.OnPresetSelected()
+  → SimulationController.LoadPreset()
+end note
+note right of UC2
+  WorkbenchForm.OnSliderChanged()
+  → UpdateParams() → World.ApplyParams()
+end note
+note right of UC3
+  START/Pause call Play()/Pause().
+  Timer calls AdvanceWithinBudget().
+  STEP and Right call StepTick().
+end note
+note right of UC4
+  RESET and R call ResetSimulation().
+end note
+note right of UC5
+  CanvasRenderer.WorldClicked
+  → SelectAgentAt() → InspectAgent()
+end note
+note right of UC6
+  WorkbenchExportActions.ExportCsv()
+  → SimulationController.ExportCsv()
+end note
+note right of UC7
+  WorkbenchExportActions.SavePngSnapshot()
+  or WorkbenchForm.SaveWindowPng(path)
+end note
+@enduml

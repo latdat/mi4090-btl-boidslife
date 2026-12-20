@@ -1,0 +1,155 @@
+@startuml
+!pragma layout smetana
+title Sơ đồ lớp chi tiết · Core Model A (giá trị, lưới, tìm lân cận) · HEAD 58d644a
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam classFontSize 12
+skinparam classAttributeFontSize 12
+skinparam classHeaderFontSize 12
+skinparam packageFontSize 12
+skinparam ArrowFontSize 12
+skinparam noteFontSize 12
+skinparam nodesep 4
+skinparam ranksep 6
+
+together {
+  class Vector2D <<struct>> {
+    + X : double
+    + Y : double
+    + Vector2D(x : double, y : double)
+    + Zero : Vector2D
+    + LengthSquared : double
+    + Length : double
+    + Normalize() : Vector2D
+    + ClampLength(maxLength : double) : Vector2D
+    + Distance(other : Vector2D) : double
+  }
+  class TorusSpace <<struct>> {
+    + Width : double
+    + Height : double
+    + TorusSpace(width : double, height : double)
+    + Wrap(position : Vector2D) : Vector2D
+    + MinImageDelta(from : Vector2D, to : Vector2D) : Vector2D
+    + Distance(a : Vector2D, b : Vector2D) : double
+  }
+  class GridCell <<struct>> {
+    + IsAlive : bool
+    + GridCell(isAlive : bool)
+    + StepConway(aliveNeighbors : int) : GridCell
+  }
+}
+
+class LifeGrid {
+  - _space : TorusSpace
+  - _cells : GridCell[,]
+  + Columns : int
+  + Rows : int
+  + CellWidth : double
+  + CellHeight : double
+  + AliveCount : int
+  + LifeGrid(columns : int, rows : int,\n  space : TorusSpace)
+  + IsAlive(column : int, row : int) : bool
+  + SetAlive(column : int, row : int, alive : bool) : void
+  + Clear() : void
+  + Randomize(density : double,\n  random : IRandomSource) : void
+  + Seed(random : IRandomSource, count : int) : void
+  + CountAliveNeighbors(column : int, row : int) : int
+  + Step() : void
+  + CellIndexAt(position : Vector2D) : (int Column, int Row)
+  + CellCenter(column : int, row : int) : Vector2D
+  + TryConsumeAt(position : Vector2D) : bool
+  + FindNearestAlive(position : Vector2D,\n  radius : double) : Vector2D?
+  + ToFlatArray() : bool[]
+}
+
+class SimParams <<record>> {
+  + WorldWidth : double
+  + WorldHeight : double
+  + GridColumns : int
+  + GridRows : int
+  + Dt : double
+  + Seed : int
+  + NeighborSearch : NeighborSearchKind
+  + WeightSeparation : double
+  + WeightAlignment : double
+  + WeightCohesion : double
+  + WeightSeek : double
+  + WeightFlee : double
+  + PredatorWeightSeek : double
+  + SeparationRadius : double
+  + MaxAcceleration : double
+  + PreyMaxSpeed : double
+  + PreyVision : double
+  + PredatorMaxSpeed : double
+  + PredatorVision : double
+  + MutationRate : double
+  + MaxAgents : int
+  + LifeStepInterval : int
+  + GrassSeedPerStep : int
+  + Validate() : void
+}
+enum NeighborSearchKind {
+  SpatialHash
+  BruteForce
+}
+
+class Genome {
+  + MaxSpeed : double
+  + VisionRadius : double
+  + Weights : IReadOnlyList<double>
+  + Genome(maxSpeed : double, visionRadius : double,\n  weights : IReadOnlyList<double>)
+  + Create(maxSpeed : double, visionRadius : double) : Genome
+  + Mutate(rate : double, random : IRandomSource) : Genome
+  + Crossover(other : Genome, random : IRandomSource) : Genome
+}
+
+interface IRandomSource {
+  + NextDouble() : double
+  + NextInt(maxExclusive : int) : int
+}
+class SeededRandom {
+  + SeededRandom(seed : int)
+  + NextDouble() : double
+  + NextInt(maxExclusive : int) : int
+}
+
+interface INeighborSearch {
+  + Rebuild(agents : IReadOnlyList<AutonomousAgent>) : void
+  + Query(center : Vector2D, radius : double,\n  results : List<AutonomousAgent>) : void
+}
+interface IIncrementalNeighborSearch {
+  + Update(agent : AutonomousAgent) : void
+}
+class NeighborSearchFactory <<static>> {
+  + Create(space : TorusSpace,\n  kind : NeighborSearchKind) : INeighborSearch
+}
+class BruteForceNeighborSearch {
+  + BruteForceNeighborSearch(space : TorusSpace)
+  + Rebuild(agents : IReadOnlyList<AutonomousAgent>) : void
+  + Query(center : Vector2D, radius : double,\n  results : List<AutonomousAgent>) : void
+}
+class SpatialHashGrid {
+  + SpatialHashGrid(space : TorusSpace, bucketSize : double)
+  + Rebuild(agents : IReadOnlyList<AutonomousAgent>) : void
+  + Update(agent : AutonomousAgent) : void
+  + Query(center : Vector2D, radius : double,\n  results : List<AutonomousAgent>) : void
+}
+
+SeededRandom ..|> IRandomSource
+BruteForceNeighborSearch ..|> INeighborSearch
+SpatialHashGrid ..|> INeighborSearch
+SpatialHashGrid ..|> IIncrementalNeighborSearch
+LifeGrid --> TorusSpace : stores _space
+LifeGrid *-- GridCell : _cells
+LifeGrid ..> IRandomSource : Randomize / Seed
+Genome ..> IRandomSource : Mutate / Crossover
+NeighborSearchFactory ..> BruteForceNeighborSearch : kind=BruteForce
+NeighborSearchFactory ..> SpatialHashGrid : kind=SpatialHash
+BruteForceNeighborSearch --> TorusSpace : stores
+SpatialHashGrid --> TorusSpace : stores
+
+
+@enduml
