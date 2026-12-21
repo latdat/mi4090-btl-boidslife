@@ -112,7 +112,7 @@ internal sealed class WorkbenchForm : Form
 
     private void WireEvents()
     {
-        _timer.Tick += (_, _) => OnFrame();
+        _timer.Tick += (_, _) => OnTimerTick();
         _controlPanel.PresetSelected += OnPresetSelected;
         _controlPanel.SliderChanged += OnSliderChanged;
         _canvas.WorldClicked += position => SelectAtPosition(position);
@@ -242,5 +242,37 @@ internal sealed class WorkbenchForm : Form
         }
 
         base.Dispose(disposing);
+    }
+
+    // Chế độ đo tải giao diện (--stress-log); null khi chạy bình thường.
+    private List<string>? _frameLog;
+    private long _lastFrameStart;
+
+    public IReadOnlyList<string> FrameLog => _frameLog ?? [];
+
+    public void StartFrameLog(int ticksPerFrame)
+    {
+        _controlPanel.SpeedBar.Value = Math.Clamp(ticksPerFrame, _controlPanel.SpeedBar.Minimum, _controlPanel.SpeedBar.Maximum);
+        _frameLog = ["frame,interval_ms,frame_work_ms,requested_ticks,completed_ticks,agents"];
+        _controller.Play();
+    }
+
+    /// <summary>interval_ms đo giữa hai lần timer gọi, gồm cả thời gian vẽ; frame_work_ms chỉ gồm OnFrame.</summary>
+    private void OnTimerTick()
+    {
+        if (_frameLog is null)
+        {
+            OnFrame();
+            return;
+        }
+
+        long start = Stopwatch.GetTimestamp();
+        int tickBefore = _controller.World.Tick;
+        OnFrame();
+        double work = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        double interval = _lastFrameStart == 0 ? 0 : Stopwatch.GetElapsedTime(_lastFrameStart, start).TotalMilliseconds;
+        _lastFrameStart = start;
+        _frameLog.Add(string.Create(CultureInfo.InvariantCulture,
+            $"{_frameLog.Count},{interval:0.000},{work:0.000},{_controlPanel.SpeedBar.Value},{_controller.World.Tick - tickBefore},{_controller.World.Agents.Count}"));
     }
 }

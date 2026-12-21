@@ -8,6 +8,7 @@ internal static class Program
     /// <summary>
     /// Chạy bình thường: <c>BoidsLife.exe</c>.
     /// Chụp ảnh tự động: <c>BoidsLife.exe --screenshot out.png [--preset 02_typical.json] [--ticks 1500] [--select prey|predator]</c>.
+    /// Đo tải giao diện: <c>BoidsLife.exe --stress-log frames.csv [--preset 03_stress.json] [--speed 10] [--seconds 20]</c>.
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -18,7 +19,13 @@ internal static class Program
         {
             AppConfig config = ConfigLoader.LoadAppConfig(Path.Combine(baseDirectory, "config.json"));
             string? screenshotPath = ReadOption(args, "--screenshot");
+            string? stressLogPath = ReadOption(args, "--stress-log");
             using var form = new WorkbenchForm(config, baseDirectory, ReadOption(args, "--preset"));
+            if (stressLogPath is not null)
+            {
+                return RunStressLog(form, stressLogPath, args);
+            }
+
             if (screenshotPath is null)
             {
                 Application.Run(form);
@@ -49,6 +56,21 @@ internal static class Program
         Application.DoEvents();
         form.SaveWindowPng(path);
         Console.WriteLine($"Đã lưu ảnh chụp: {Path.GetFullPath(path)}");
+        return 0;
+    }
+
+    private static int RunStressLog(WorkbenchForm form, string path, string[] args)
+    {
+        int speed = int.Parse(ReadOption(args, "--speed") ?? "10", System.Globalization.CultureInfo.InvariantCulture);
+        int seconds = int.Parse(ReadOption(args, "--seconds") ?? "20", System.Globalization.CultureInfo.InvariantCulture);
+        form.StartFrameLog(speed);
+        using var stop = new System.Windows.Forms.Timer { Interval = seconds * 1000 };
+        stop.Tick += (_, _) => form.Close();
+        stop.Start();
+        Application.Run(form);
+        WorkbenchExportActions.EnsureDirectory(path);
+        File.WriteAllLines(path, form.FrameLog);
+        Console.WriteLine($"Đã ghi {form.FrameLog.Count - 1} khung hình: {Path.GetFullPath(path)}");
         return 0;
     }
 
