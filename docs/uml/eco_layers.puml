@@ -1,6 +1,5 @@
 @startuml
 !pragma layout smetana
-title Mô hình hệ sinh thái ba tầng và dòng năng lượng · HEAD 58d644a
 top to bottom direction
 skinparam shadowing false
 skinparam dpi 192

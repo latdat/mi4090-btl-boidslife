@@ -1,11 +1,11 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ lớp chi tiết · Agents và Steering Strategies · HEAD 58d644a
 left to right direction
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam dpi 192
 skinparam defaultFontSize 12
+skinparam defaultFontName Arial
 skinparam classFontSize 12
 skinparam classAttributeFontSize 12
 skinparam classHeaderFontSize 12
@@ -95,12 +95,12 @@ SeekFood ..|> ISteeringBehavior
 FleePredator ..|> ISteeringBehavior
 Boid --|> AutonomousAgent
 Predator --|> AutonomousAgent
-AutonomousAgent --> ISteeringBehavior : behavior + weight
+AutonomousAgent --> ISteeringBehavior : hành vi + trọng số
 AutonomousAgent --> Genome : Genes
-AutonomousAgent --> SimParams : validation / thresholds
+AutonomousAgent --> SimParams : xác thực / ngưỡng
 AutonomousAgent ..> World : Update / Move
 ISteeringBehavior ..> World : CalculateForce
-ISteeringBehavior --> Vector2D : returns
+ISteeringBehavior --> Vector2D : trả về
 Boid ..> World : ForageFood
 Predator ..> World : HuntPrey
 
@@ -112,7 +112,7 @@ AutonomousAgent -[hidden]down-> Boid
 Boid -[hidden]right-> Predator
 
 note bottom of AutonomousAgent
-  The base class owns the weighted behavior list. Boid and Predator
-  implement the abstract update, target, energy and offspring hooks.
+  Láp cú sú sú húu danh sách hành vi cỏ trọng sú. Boid và Predator
+  trién khai các mỏc trúu tưúng update, target, energy và offspring.
 end note
 @enduml

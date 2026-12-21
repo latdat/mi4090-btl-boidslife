@@ -1,16 +1,17 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ Use Case của Workbench BoidsLife · HEAD 58d644a
 left to right direction
 skinparam shadowing false
 skinparam dpi 192
 skinparam defaultFontSize 12
+skinparam defaultFontName Arial
 skinparam classFontSize 12
 skinparam classAttributeFontSize 12
 skinparam classHeaderFontSize 12
 skinparam packageFontSize 12
 skinparam ArrowFontSize 12
 skinparam noteFontSize 12
+skinparam noteFontName Arial
 
 actor "Người dùng" as User
 rectangle "BoidsLife Workbench" {
@@ -40,12 +41,12 @@ note right of UC2
   → UpdateParams() → World.ApplyParams()
 end note
 note right of UC3
-  START/Pause call Play()/Pause().
-  Timer calls AdvanceWithinBudget().
-  STEP and Right call StepTick().
+  START/Pause gọi Play()/Pause().
+  Timer gọi AdvanceWithinBudget().
+  STEP và Right gọi StepTick().
 end note
 note right of UC4
-  RESET and R call ResetSimulation().
+  RESET và R gọi ResetSimulation().
 end note
 note right of UC5
   CanvasRenderer.WorldClicked
@@ -57,6 +58,6 @@ note right of UC6
 end note
 note right of UC7
   WorkbenchExportActions.SavePngSnapshot()
-  or WorkbenchForm.SaveWindowPng(path)
+  hoặc WorkbenchForm.SaveWindowPng(path)
 end note
 @enduml

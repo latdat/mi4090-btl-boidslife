@@ -1,6 +1,5 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ hoạt động một khung hình · HEAD 58d644a
 skinparam shadowing false
 skinparam dpi 192
 skinparam defaultFontSize 12

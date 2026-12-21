@@ -1,6 +1,5 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ trạng thái vòng đời tác tử
 top to bottom direction
 skinparam shadowing false
 skinparam dpi 192
@@ -30,7 +29,7 @@ note right of Alive
 end note
 
 note bottom of Dead
-  World.cs:129-130 xóa tác tử chết sau khi
+  World.cs:126-127 xóa tác tử chết sau khi
   ResolveBirths hoàn tất trong mỗi tick.
   SimulationEngine.cs:58-64 gọi World.StepSimulation
   rồi mới dựng snapshot và NotifyTick.

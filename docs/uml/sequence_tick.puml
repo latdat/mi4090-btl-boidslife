@@ -1,9 +1,9 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ tuần tự một tick · UI timer đến Observer · HEAD 58d644a
 skinparam shadowing false
 skinparam dpi 192
 skinparam defaultFontSize 12
+skinparam defaultFontName Arial
 skinparam sequenceMessageFontSize 12
 skinparam sequenceParticipantFontSize 12
 skinparam sequenceActorFontSize 12
@@ -30,14 +30,14 @@ loop mỗi tick còn trong ngân sách\ncompleted < requestedTicks; completed = 
     form -> controller : AdvanceWithinBudget(SpeedBar.Value)
     controller -> budget : Run(requestedTicks, _engine.StepTick)
     budget -> engine : StepTick()
-  else User presses STEP or Right
+  else Người dùng nhấn STEP hoặc Right
     form -> controller : StepTick()
     controller -> engine : StepTick()
   end
 
   engine -> world : StepSimulation(World.Params.Dt)
   activate world
-  world -> world : RefreshIndex(); foreach _agents.ToArray()\nagent.Update(dt, this); incremental.Update(agent)
+  world -> world : RefreshIndex(); foreach _agents.ToArray()\nagent.Update(dt, this); _search.Update(agent)
   world -> world : ResolveBirths(); RemoveAll(IsDead)
   opt Tick % LifeStepInterval == 0
     world -> world : LifeGrid.Step(); LifeGrid.Seed(Random, GrassSeedPerStep)

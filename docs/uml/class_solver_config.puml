@@ -1,6 +1,5 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ lớp chi tiết · Solver và Config · HEAD 58d644a
 left to right direction
 skinparam shadowing false
 skinparam classAttributeIconSize 0
@@ -43,15 +42,15 @@ skinparam ranksep -10
     + Validate() : void
   }
   class "WorldFactory" as C_WorldFactory <<static>> {
-    + Build(scenario : Scenario) : World
-    + PlaceBlock(grid : LifeGrid,\n  column : int, row : int) : void
-    + PlaceBlinker(grid : LifeGrid,\n  column : int, row : int) : void
+    + Build(scenario : Scenario)\n  : World
+    + PlaceBlock(grid : LifeGrid,\n  column : int,\n  row : int) : void
+    + PlaceBlinker(grid : LifeGrid,\n  column : int,\n  row : int) : void
   }
   class "ConfigLoader" as C_ConfigLoader <<static>> {
-    + LoadAppConfig(path : string) : AppConfig
-    + LoadScenario(path : string) : Scenario
-    + ParseScenario(json : string) : Scenario
-    + ToJson(scenario : Scenario) : string
+    + LoadAppConfig(path : string)\n  : AppConfig
+    + LoadScenario(path : string)\n  : Scenario
+    + ParseScenario(json : string)\n  : Scenario
+    + ToJson(scenario : Scenario)\n  : string
   }
 
   class "AgentView" as S_AgentView <<record>> {
@@ -82,7 +81,7 @@ skinparam ranksep -10
   }
   class "SimulationEngine" as S_SimulationEngine {
     - _observers : List<\n  ISimulationObserver>
-    + SimulationEngine(world : World)
+    + SimulationEngine(world\n  : World)
     + World : World
     + ObserverCount : int
     + Attach(observer :\n  ISimulationObserver) : void
@@ -102,42 +101,42 @@ skinparam ranksep -10
     + Weights : IReadOnlyList<double>
   }
   class "SimulationWorkBudget" as S_SimulationWorkBudget {
-    + SimulationWorkBudget(budget : TimeSpan,\n  timestamp : Func<long>?)
-    + Run(requestedTicks : int, step : Action) : int
+    + SimulationWorkBudget(budget\n  : TimeSpan,\n  timestamp : Func<long>?)
+    + Run(requestedTicks : int,\n  step : Action) : int
   }
   class "SimulationController" as S_SimulationController {
     - _observers : List<ISimulationObserver>
     - _telemetry : CsvTelemetryLogger
     - _frameBudget : SimulationWorkBudget
-    + SimulationController(scenario : Scenario,\n  sampleEveryTicks : int)
+    + SimulationController(scenario\n  : Scenario,\n  sampleEveryTicks\n  : int)
     + IsRunning : bool
     + Scenario : Scenario
     + World : World
-    + Attach(observer : ISimulationObserver) : void
-    + Detach(observer : ISimulationObserver) : void
-    + LoadPreset(path : string) : void
-    + LoadScenario(scenario : Scenario) : void
-    + UpdateParams(updated : SimParams) : void
+    + Attach(observer : ISimulationObserver)\n  : void
+    + Detach(observer : ISimulationObserver)\n  : void
+    + LoadPreset(path : string)\n  : void
+    + LoadScenario(scenario\n  : Scenario)\n  : void
+    + UpdateParams(updated\n  : SimParams)\n  : void
     + Play() : void
     + Pause() : void
     + StepTick() : void
-    + Advance(ticks : int) : void
-    + AdvanceWithinBudget(requestedTicks : int) : int
+    + Advance(ticks : int)\n  : void
+    + AdvanceWithinBudget(requestedTicks\n  : int)\n  : int
     + ResetSimulation() : void
-    + SelectAgentAt(position : Vector2D,\n  pickRadius : double) : AgentInfo?
-    + InspectAgent(id : int) : AgentInfo?
-    + ExportCsv(path : string) : void
+    + SelectAgentAt(position\n  : Vector2D,\n  pickRadius : double) : AgentInfo?
+    + InspectAgent(id : int)\n  : AgentInfo?
+    + ExportCsv(path : string)\n  : void
   }
   class "CsvTelemetryLogger" as S_CsvTelemetryLogger {
-    + CsvTelemetryLogger(sampleEveryTicks : int)
+    + CsvTelemetryLogger(sampleEveryTicks\n  : int)
     + RowCount : int
     + OnSimulationTick(snapshot :\n  SimSnapshot) : void
     + Clear() : void
-    + WriteTo(path : string) : void
+    + WriteTo(path : string)\n  : void
   }
   class "BenchmarkResult" as S_BenchmarkResult <<record>>
   class "HeadlessRunner" as S_HeadlessRunner <<static>> {
-    + Run(scenario : Scenario, steps : int) : BenchmarkResult
+    + Run(scenario : Scenario,\n  steps : int) : BenchmarkResult
   }
 
   class "World" as M_World

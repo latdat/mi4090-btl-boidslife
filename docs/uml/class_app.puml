@@ -1,12 +1,12 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ lớp chi tiết · App · HEAD 58d644a
 top to bottom direction
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam dpi 192
 skinparam defaultFontSize 12
+skinparam defaultFontName Arial
 skinparam classFontSize 12
 skinparam classAttributeFontSize 12
 skinparam classHeaderFontSize 12
@@ -89,20 +89,20 @@ skinparam ranksep 6
   class "AgentInfo" as S_AgentInfo
 A_CanvasRenderer ..|> S_ISimulationObserver
 A_PopulationChartObserver ..|> S_ISimulationObserver
-A_WorkbenchForm --> S_SimulationController : owns
-A_WorkbenchForm --> A_WorkbenchControlPanel : owns
-A_WorkbenchForm --> A_WorkbenchInspector : owns
-A_WorkbenchForm --> A_WorkbenchExportActions : owns
-A_WorkbenchForm --> A_CanvasRenderer : owns
-A_WorkbenchForm --> A_PopulationChartObserver : owns
-A_WorkbenchLayout ..> A_WorkbenchControlPanel : lays out
-A_WorkbenchLayout ..> A_CanvasRenderer : lays out
-A_WorkbenchLayout ..> A_PopulationChartObserver : lays out
-A_WorkbenchLayout ..> A_WorkbenchInspector : lays out
+A_WorkbenchForm --> S_SimulationController : sở hữu
+A_WorkbenchForm --> A_WorkbenchControlPanel : sở hữu
+A_WorkbenchForm --> A_WorkbenchInspector : sở hữu
+A_WorkbenchForm --> A_WorkbenchExportActions : sở hữu
+A_WorkbenchForm --> A_CanvasRenderer : sở hữu
+A_WorkbenchForm --> A_PopulationChartObserver : sở hữu
+A_WorkbenchLayout ..> A_WorkbenchControlPanel : bố trí
+A_WorkbenchLayout ..> A_CanvasRenderer : bố trí
+A_WorkbenchLayout ..> A_PopulationChartObserver : bố trí
+A_WorkbenchLayout ..> A_WorkbenchInspector : bố trí
 A_WorkbenchExportActions --> S_SimulationController : CSV
-A_WorkbenchExportActions --> A_CanvasRenderer : PNG snapshot
-A_WorkbenchInspector ..> S_AgentInfo : displays
-A_CanvasRenderer ..> S_SimSnapshot : reads
-A_PopulationChartObserver ..> S_SimSnapshot : samples
+A_WorkbenchExportActions --> A_CanvasRenderer : ảnh chụp PNG
+A_WorkbenchInspector ..> S_AgentInfo : hiển thị
+A_CanvasRenderer ..> S_SimSnapshot : đọc
+A_PopulationChartObserver ..> S_SimSnapshot : lấy mẫu
 
 @enduml

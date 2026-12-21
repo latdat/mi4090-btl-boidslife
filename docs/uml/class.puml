@@ -1,12 +1,19 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ lớp tổng quan · HEAD 58d644a
-left to right direction
+top to bottom direction
+skinparam nodesep 10
+skinparam ranksep 20
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 skinparam dpi 192
 skinparam defaultFontSize 12
+skinparam defaultFontName Arial Narrow
+skinparam classFontName Arial Narrow
+skinparam classAttributeFontName Arial Narrow
+skinparam classHeaderFontName Arial Narrow
+skinparam packageFontName Arial Narrow
+skinparam ArrowFontName Arial
 skinparam classFontSize 12
 skinparam classAttributeFontSize 12
 skinparam classHeaderFontSize 12
@@ -27,7 +34,6 @@ package "BoidsLife.Core.Model" as Model {
   class "SimParams" as M_SimParams <<record>>
   class "Genome" as M_Genome
   interface "INeighborSearch" as M_INeighborSearch
-  interface "IIncrementalNeighborSearch" as M_IIncrementalNeighborSearch
   class "NeighborSearchFactory" as M_NeighborSearchFactory <<static>>
   class "BruteForceNeighborSearch" as M_BruteForceNeighborSearch
   class "SpatialHashGrid" as M_SpatialHashGrid
@@ -82,16 +88,21 @@ package "BoidsLife.App" as App {
   class "BorderPanel" as A_BorderPanel
 }
 
+Model -[hidden]down-> Config
+Model -[hidden]down-> Solver
+Model -[hidden]down-> App
+Config -[hidden]right-> Solver
+Solver -[hidden]right-> App
+
 M_Boid --|> M_AutonomousAgent
 M_Predator --|> M_AutonomousAgent
 M_SpatialHashGrid ..|> M_INeighborSearch
-M_SpatialHashGrid ..|> M_IIncrementalNeighborSearch
-M_World *-- M_LifeGrid : creates
-M_World o-- M_INeighborSearch : constructor injection
-S_SimulationController --> C_Scenario : current preset
+M_World *-- M_LifeGrid : tạo
+M_World o-- M_INeighborSearch : tiêm qua constructor
+S_SimulationController --> C_Scenario : preset hiện tại
 
-note bottom of Model
-  Overview shows names only. Detailed signatures, relationships and evidence are in
-  class_model_core*.puml, class_agents.puml and class_solver_app.puml.
-end note
+Model -[hidden]down-> Config
+Config -[hidden]down-> Solver
+Solver -[hidden]down-> App
+
 @enduml

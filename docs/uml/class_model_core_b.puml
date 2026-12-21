@@ -1,16 +1,15 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ lớp chi tiết · Core Model B (World và chỉ số) · HEAD 58d644a
 left to right direction
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam dpi 192
 skinparam defaultFontSize 12
-skinparam defaultFontName DejaVu Sans Condensed
-skinparam classFontName DejaVu Sans Condensed
-skinparam classAttributeFontName DejaVu Sans Condensed
-skinparam classHeaderFontName DejaVu Sans Condensed
-skinparam ArrowFontName DejaVu Sans Condensed
+skinparam defaultFontName Arial
+skinparam classFontName Arial Narrow
+skinparam classAttributeFontName Arial Narrow
+skinparam classHeaderFontName Arial Narrow
+skinparam ArrowFontName Arial
 skinparam classFontSize 12
 skinparam classAttributeFontSize 12
 skinparam classHeaderFontSize 12
@@ -26,7 +25,7 @@ class World {
   - _search : INeighborSearch
   + World(parameters : SimParams)
   + World(parameters : SimParams, random : IRandomSource)
-  + World(parameters : SimParams, random : IRandomSource,\n  search : INeighborSearch)
+  + World(parameters : SimParams, random : IRandomSource, search : INeighborSearch)
   + Params : SimParams
   + Space : TorusSpace
   + Grid : LifeGrid
@@ -37,10 +36,10 @@ class World {
   + Count(kind : AgentKind) : int
   + ApplyParams(updated : SimParams) : void
   + RefreshIndex() : void
-  + AddPrey(position : Vector2D,\n  velocity : Vector2D) : AutonomousAgent
-  + AddPredator(position : Vector2D,\n  velocity : Vector2D) : AutonomousAgent
-  + GetNeighbors(center : Vector2D, radius : double,\n  kind : AgentKind?,\n  exclude : AutonomousAgent?) :\n  List<AutonomousAgent>
-  + FindNearest(center : Vector2D, radius : double,\n  kind : AgentKind,\n  exclude : AutonomousAgent?) :\n  AutonomousAgent?
+  + AddPrey(position : Vector2D,  velocity : Vector2D) : AutonomousAgent
+  + AddPredator(position : Vector2D,  velocity : Vector2D) : AutonomousAgent
+  + GetNeighbors(center : Vector2D, radius : double, kind : AgentKind?, exclude : AutonomousAgent?) : List<AutonomousAgent>
+  + FindNearest(center : Vector2D, radius : double, kind : AgentKind, exclude : AutonomousAgent?) : AutonomousAgent?
   + StepSimulation(dt : double) : void
 }
 
@@ -50,7 +49,7 @@ enum AgentKind {
 }
 abstract class AutonomousAgent {
   - _behaviors : List<ISteeringBehavior>
-  # AutonomousAgent(id : int, position : Vector2D,\n  velocity : Vector2D, energy : double,\n  genes : Genome, mass : double)
+  # AutonomousAgent(id : int, position : Vector2D, velocity : Vector2D, energy : double, genes : Genome, mass : double)
   + Id : int
   + {abstract} Kind : AgentKind
   + Position : Vector2D
@@ -76,14 +75,14 @@ class FlockMetrics <<static>> {
   + Polarization(agents : IEnumerable<AutonomousAgent>) : double
 }
 class Boid {
-  + Boid(id : int, position : Vector2D,\n  velocity : Vector2D, energy : double,\n  genes : Genome)
+  + Boid(id : int, position : Vector2D, velocity : Vector2D, energy : double, genes : Genome)
   + Kind : AgentKind
   + Update(dt : double, world : World) : void
   + FindFoodTarget(world : World) : Vector2D?
   + ForageFood(world : World) : void
 }
 class Predator {
-  + Predator(id : int, position : Vector2D,\n  velocity : Vector2D, energy : double,\n  genes : Genome)
+  + Predator(id : int, position : Vector2D, velocity : Vector2D, energy : double, genes : Genome)
   + Kind : AgentKind
   + Update(dt : double, world : World) : void
   + FindFoodTarget(world : World) : Vector2D?
@@ -94,7 +93,6 @@ class LifeGrid
 class TorusSpace <<struct>>
 class SimParams <<record>>
 interface INeighborSearch
-interface IIncrementalNeighborSearch
 class Genome
 class SimulationException
 class InvalidParameterException
@@ -106,18 +104,17 @@ InvalidParameterException --|> SimulationException
 CustomConfigException --|> SimulationException
 AutonomousAgent --> Genome : Genes
 AutonomousAgent --> ISteeringBehavior : _behaviors
-World *-- LifeGrid : creates in ctor
-World *-- TorusSpace : creates in ctor
+World *-- LifeGrid : tạo trong ctor
+World *-- TorusSpace : tạo trong ctor
 World *-- AutonomousAgent : AddPrey / AddPredator
-World o-- INeighborSearch : receives and stores
+World o-- INeighborSearch : lưu
 World --> SimParams : Params
 World --> IRandomSource : Random
-World ..> IIncrementalNeighborSearch : is-check in tick
 
 note right of World
-  StepSimulation refreshes the index, updates each live agent,
-  conditionally calls IIncrementalNeighborSearch.Update,
-  resolves births, removes dead agents and advances LifeGrid.
+  StepSimulation cập nhật các tác tử còn sống,
+  gọi INeighborSearch.Update(agent) sau mỗi tác tử,
+  xóa tác tử chết và tăng LifeGrid.
 end note
 
 @enduml

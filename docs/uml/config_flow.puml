@@ -1,10 +1,10 @@
 @startuml
 !pragma layout smetana
-title Luồng cấu hình JSON đến World · NeighborSearchFactory
 top to bottom direction
 skinparam shadowing false
 skinparam dpi 192
 skinparam defaultFontSize 12
+skinparam defaultFontName Arial
 skinparam classFontSize 12
 skinparam classAttributeFontSize 12
 skinparam classHeaderFontSize 12
@@ -30,16 +30,16 @@ loader --> scenario : Deserialize<Scenario>
 loader --> scenario : Scenario.Validate()
 scenario --> factory : Build(scenario)
 factory --> searchFactory : Create(space, NeighborSearch)
-searchFactory ..> search : returns strategy
+searchFactory ..> search : tả về chiến lược
 factory --> world : new World(params, SeededRandom, search)
 factory --> world : ApplyLifePattern / AddPrey / AddPredator
 world --> search : RefreshIndex()
-loader ..> error : wraps IO / JSON / validation errors
+loader ..> error : bọc lỗi IO / JSON / xác thực
 
 note right of scenario
-  Preset carries NeighborSearch and Seed in SimParams.
-  WorldFactory passes both the seeded source and the selected
-  INeighborSearch into the three-argument World constructor.
+  Preset chứa NeighborSearch và Seed trong SimParams.
+  WorldFactory truyền nguồn đã tạo seed và INeighborSearch được chọn
+  vào constructor World có ba tham số.
 end note
 @enduml
 

@@ -1,11 +1,11 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ gói và phụ thuộc dự án BoidsLife · HEAD 58d644a
 top to bottom direction
 skinparam shadowing false
 skinparam packageStyle rectangle
 skinparam dpi 192
 skinparam defaultFontSize 12
+skinparam defaultFontName Arial
 skinparam classFontSize 12
 skinparam classAttributeFontSize 12
 skinparam classHeaderFontSize 12
@@ -21,29 +21,29 @@ package "BoidsLife.Bench" as Bench
 package "BoidsLife.Tests" as Tests
 
 Config ..> Model : SimParams / World / search
-Solver ..> Model : domain and snapshots
+Solver ..> Model : miền và snapshot
 Solver ..> Config : Scenario / WorldFactory
-App ..> Model : agents and params
-App ..> Config : config and presets
-App ..> Solver : controller and observers
-Bench ..> Config : scenarios
+App ..> Model : tác tử và tham số
+App ..> Config : cấu hình và preset
+App ..> Solver : controller và observer
+Bench ..> Config : kịch bản
 Bench ..> Solver : HeadlessRunner
-Tests ..> Model : model tests
-Tests ..> Config : config tests
-Tests ..> Solver : solver tests
+Tests ..> Model : kiểm thử model
+Tests ..> Config : kiểm thử config
+Tests ..> Solver : kiểm thử solver
 
 note right of Model
-  BoidsLife.Core.csproj contains Model,
-  Config and Solver namespaces.
+  BoidsLife.Core.csproj chứa các namespace Model,
+  Config và Solver.
 end note
 note bottom of App
-  BoidsLife.App.csproj references BoidsLife.Core.
+  BoidsLife.App.csproj tham chiếu BoidsLife.Core.
 end note
 note bottom of Bench
-  BoidsLife.Bench.csproj references BoidsLife.Core.
+  BoidsLife.Bench.csproj tham chiếu BoidsLife.Core.
 end note
 note bottom of Tests
-  Tests project references BoidsLife.Core.
+  Dự án Tests tham chiếu BoidsLife.Core.
 end note
 
 Model -[hidden]down-> Config

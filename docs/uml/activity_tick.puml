@@ -1,6 +1,5 @@
 @startuml
 !pragma layout smetana
-title Sơ đồ hoạt động một SimulationEngine.StepTick · HEAD 58d644a
 skinparam shadowing false
 skinparam dpi 192
 skinparam defaultFontSize 12
@@ -22,10 +21,7 @@ partition "World" {
       :bỏ qua agent;
     else (không)
       :agent.Update(dt, this);
-      if (search hỗ trợ IIncrementalNeighborSearch?) then (có)
-        :IIncrementalNeighborSearch.Update(agent);
-      else (không)
-      endif
+      :_search.Update(agent);
     endif
   endwhile (hết)
   :ResolveBirths();
@@ -36,7 +32,7 @@ partition "World" {
   endif
   :Tick++;
   note right
-    Thứ tự đúng theo World.StepSimulation:116-133.
+    Thứ tự đúng theo World.StepSimulation:116-130.
   end note
 }
 partition "SimulationEngine" {
