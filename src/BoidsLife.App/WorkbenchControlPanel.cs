@@ -1,5 +1,4 @@
 using System.Globalization;
-using BoidsLife.Core.Config;
 using BoidsLife.Core.Model;
 
 namespace BoidsLife.App;

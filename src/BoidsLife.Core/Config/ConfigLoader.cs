@@ -42,8 +42,6 @@ public static class ConfigLoader
         return scenario;
     }
 
-    public static string ToJson(Scenario scenario) => JsonSerializer.Serialize(scenario, Options);
-
     private static string ReadFile(string path)
     {
         try

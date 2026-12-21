@@ -20,7 +20,6 @@ internal sealed class WorkbenchForm : Form
     private readonly WorkbenchControlPanel _controlPanel;
     private readonly WorkbenchInspector _inspector;
     private readonly WorkbenchExportActions _exports;
-    private int _framesInSecond;
     private int _ticksInSecond;
     private int _requestedTicksInSecond;
     private int _ticksPerSecond;
@@ -126,14 +125,12 @@ internal sealed class WorkbenchForm : Form
         int completedTicks = 0;
         RunGuarded(() => completedTicks = _controller.AdvanceWithinBudget(requestedTicks));
         RefreshAll();
-        _framesInSecond++;
         _ticksInSecond += completedTicks;
         _requestedTicksInSecond += requestedTicks;
         if (_frameClock.ElapsedMilliseconds >= 1000)
         {
             _ticksPerSecond = _ticksInSecond;
             _simulationSlow = _ticksInSecond < _requestedTicksInSecond;
-            _framesInSecond = 0;
             _ticksInSecond = 0;
             _requestedTicksInSecond = 0;
             _frameClock.Restart();

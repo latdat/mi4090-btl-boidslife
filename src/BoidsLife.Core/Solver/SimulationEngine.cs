@@ -42,8 +42,6 @@ public sealed class SimulationEngine
 
     public World World { get; }
 
-    public int ObserverCount => _observers.Count;
-
     public void Attach(ISimulationObserver observer)
     {
         if (!_observers.Contains(observer))

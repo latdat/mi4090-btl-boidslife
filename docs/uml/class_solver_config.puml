@@ -50,7 +50,6 @@ skinparam ranksep -10
     + LoadAppConfig(path : string)\n  : AppConfig
     + LoadScenario(path : string)\n  : Scenario
     + ParseScenario(json : string)\n  : Scenario
-    + ToJson(scenario : Scenario)\n  : string
   }
 
   class "AgentView" as S_AgentView <<record>> {
@@ -83,7 +82,6 @@ skinparam ranksep -10
     - _observers : List<\n  ISimulationObserver>
     + SimulationEngine(world\n  : World)
     + World : World
-    + ObserverCount : int
     + Attach(observer :\n  ISimulationObserver) : void
     + Detach(observer :\n  ISimulationObserver) : void
     + StepTick() : void
