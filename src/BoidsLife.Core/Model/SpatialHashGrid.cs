@@ -2,7 +2,7 @@
 namespace BoidsLife.Core.Model;
 
 /// <summary>Phân hoạch không gian bằng lưới băm: mỗi truy vấn chỉ duyệt các ô lân cận, kỳ vọng O(1) khi mật độ đều.</summary>
-public sealed class SpatialHashGrid : INeighborSearch, IIncrementalNeighborSearch
+public sealed class SpatialHashGrid : INeighborSearch
 {
     private readonly TorusSpace _space;
     private readonly int _columns;

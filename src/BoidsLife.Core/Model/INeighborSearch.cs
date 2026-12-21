@@ -9,12 +9,11 @@ public interface INeighborSearch
 
     /// <summary>Thêm vào <paramref name="results"/> mọi tác tử có khoảng cách ≤ radius tới center.</summary>
     void Query(Vector2D center, double radius, List<AutonomousAgent> results);
-}
 
-/// <summary>Cập nhật vị trí một tác tử sau khi nó đã di chuyển trong tick tuần tự.</summary>
-internal interface IIncrementalNeighborSearch
-{
-    void Update(AutonomousAgent agent);
+    /// <summary>Báo một tác tử vừa di chuyển trong tick tuần tự. Mặc định không làm gì vì BruteForce đọc vị trí trực tiếp.</summary>
+    void Update(AutonomousAgent agent)
+    {
+    }
 }
 
 /// <summary>Chọn chiến lược tìm lân cận từ tham số mô phỏng.</summary>

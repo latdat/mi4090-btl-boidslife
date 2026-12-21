@@ -162,6 +162,7 @@ public class BehaviorAndSimulationTests
         world.StepSimulation(world.Params.Dt);
 
         Assert.That(search.RebuildCount, Is.EqualTo(2));
+        Assert.That(search.UpdateCount, Is.EqualTo(2), "World reports every moved agent through the INeighborSearch contract.");
     }
 
     [Test]
@@ -237,7 +238,11 @@ public class BehaviorAndSimulationTests
     {
         public int RebuildCount { get; private set; }
 
+        public int UpdateCount { get; private set; }
+
         public void Rebuild(IReadOnlyList<AutonomousAgent> agents) => RebuildCount++;
+
+        public void Update(AutonomousAgent agent) => UpdateCount++;
 
         public void Query(Vector2D center, double radius, List<AutonomousAgent> results)
         {

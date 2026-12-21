@@ -119,10 +119,7 @@ public sealed class World
             if (!agent.IsDead)
             {
                 agent.Update(dt, this);
-                if (_search is IIncrementalNeighborSearch incremental)
-                {
-                    incremental.Update(agent);
-                }
+                _search.Update(agent);
             }
         }
 
