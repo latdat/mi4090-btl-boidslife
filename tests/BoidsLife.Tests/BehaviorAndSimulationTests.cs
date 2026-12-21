@@ -165,6 +165,24 @@ public class BehaviorAndSimulationTests
         Assert.That(search.UpdateCount, Is.EqualTo(2), "World reports every moved agent through the INeighborSearch contract.");
     }
 
+    [Test(Description = "Live OCP: hành vi lái mới chỉ khai báo trong project test, Core không sửa")]
+    public void NewSteeringBehavior_PluggedInWithoutChangingCore_ChangesVelocityByWeightedForce()
+    {
+        World plain = TestWorlds.Empty();
+        World windy = TestWorlds.Empty();
+        AutonomousAgent plainPrey = plain.AddPrey(new Vector2D(100, 100), Vector2D.Zero);
+        AutonomousAgent windyPrey = windy.AddPrey(new Vector2D(100, 100), Vector2D.Zero);
+        windyPrey.AddBehavior(new ConstantWind(new Vector2D(1, 0)), (_, _) => 10);
+
+        double dt = plain.Params.Dt;
+        plain.StepSimulation(dt);
+        windy.StepSimulation(dt);
+
+        // Extra acceleration = w·F/m = 10·(1, 0)/m, so Δv = (10/m)·dt on x only.
+        Assert.That(windyPrey.Velocity.X - plainPrey.Velocity.X, Is.EqualTo(10 / windyPrey.Mass * dt).Within(TestWorlds.Tolerance));
+        Assert.That(windyPrey.Velocity.Y - plainPrey.Velocity.Y, Is.EqualTo(0).Within(TestWorlds.Tolerance));
+    }
+
     [Test]
     public void SpatialHash_UpdatesBucketAfterAgentCrossesBoundaryDuringTick()
     {
@@ -232,6 +250,11 @@ public class BehaviorAndSimulationTests
         int[] firstIds = first.GetNeighbors(firstAgent.Position, radius, kind, firstAgent).Select(agent => agent.Id).Order().ToArray();
         int[] secondIds = second.GetNeighbors(secondAgent.Position, radius, kind, secondAgent).Select(agent => agent.Id).Order().ToArray();
         Assert.That(secondIds, Is.EqualTo(firstIds), $"Neighbor set diverged for agent {firstAgent.Id} at tick {first.Tick}.");
+    }
+
+    private sealed class ConstantWind(Vector2D force) : ISteeringBehavior
+    {
+        public Vector2D CalculateForce(AutonomousAgent self, World world) => force;
     }
 
     private sealed class SpyNeighborSearch : INeighborSearch
