@@ -1,5 +1,6 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Drawing.Text;
 using BoidsLife.Core.Model;
 using BoidsLife.Core.Solver;
 
@@ -124,8 +125,10 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         // Khớp DPI của bitmap với màn hình hiện tại để cỡ chữ điểm (pt) giữ đúng tỉ lệ.
         bitmap.SetResolution(key.Dpi, key.Dpi);
         using var g = Graphics.FromImage(bitmap);
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
         g.Clear(Theme.OffWhite);
-        g.FillRectangle(Brushes.White, origin.X, origin.Y, scale * (float)snapshot.WorldWidth, scale * (float)snapshot.WorldHeight);
+        using var waterBrush = new SolidBrush(Theme.Water);
+        g.FillRectangle(waterBrush, origin.X, origin.Y, scale * (float)snapshot.WorldWidth, scale * (float)snapshot.WorldHeight);
         DrawAxisLabels(g, snapshot, scale, origin);
         DrawLegend(g);
 
@@ -148,7 +151,7 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
     {
         float cellWidth = (float)snapshot.WorldWidth / snapshot.GridColumns;
         float cellHeight = (float)snapshot.WorldHeight / snapshot.GridRows;
-        using var brush = new SolidBrush(Theme.Green);
+        using var brush = new SolidBrush(Theme.Grass);
         for (int c = 0; c < snapshot.GridColumns; c++)
         {
             for (int r = 0; r < snapshot.GridRows; r++)
@@ -207,7 +210,7 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         }
 
         float radius = (float)_selectedVision;
-        using var vision = new Pen(Theme.Pink, 2f / scale) { DashStyle = DashStyle.Dash };
+        using var vision = new Pen(Theme.VisionRing, 2f / scale) { DashStyle = DashStyle.Dash };
         g.DrawEllipse(vision, x - radius, y - radius, 2 * radius, 2 * radius);
     }
 
@@ -241,7 +244,7 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
     {
         int x = 8;
         int y = Height - Theme.Body.Height - 10;
-        foreach ((string label, Color color) in new[] { ("Con mồi", Theme.PreyColor), ("Kẻ săn mồi", Theme.PredatorColor), ("Cỏ (Game of Life)", Theme.Green) })
+        foreach ((string label, Color color) in new[] { ("Con mồi", Theme.PreyColor), ("Kẻ săn mồi", Theme.PredatorColor), ("Cỏ (Game of Life)", Theme.Grass) })
         {
             using var brush = new SolidBrush(color);
             g.FillRectangle(brush, x, y + 3, 14, 14);

@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Globalization;
 using BoidsLife.Core.Solver;
 
@@ -67,6 +68,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         Graphics g = e.Graphics;
         g.Clear(Theme.OffWhite);
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
         int pad = Pad;
         int titleToLegend = LogicalToDeviceUnits(2);
@@ -134,9 +136,9 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         }
 
         int lowerLegendY = populationPlot.Bottom + tickHalf + sectionGap;
-        DrawLegendItem(g, PolarizationAxisName, Theme.Green, Color.Black, pad, lowerLegendY);
+        DrawLegendItem(g, PolarizationAxisName, Theme.Polarization, Theme.Polarization, pad, lowerLegendY);
 
-        DrawHorizontalGrid(g, polarizationPlot, gridPen, PolarizationLabels, Color.Black);
+        DrawHorizontalGrid(g, polarizationPlot, gridPen, PolarizationLabels, Theme.Polarization);
         DrawTimeGrid(g, polarizationPlot, gridPen, startTime, endTime, drawLabels: true);
         g.DrawRectangle(axisPen, polarizationPlot);
 
@@ -147,7 +149,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         g.DrawString(TimeAxisCaption, Theme.Body, Brushes.Black, captionX, polarizationPlot.Bottom + tickBlock + captionGap);
         if (_history.Count > 1)
         {
-            DrawSeries(g, polarizationPlot, startTime, endTime, 1, p => p.Polarization, Theme.Green);
+            DrawSeries(g, polarizationPlot, startTime, endTime, 1, p => p.Polarization, Theme.Polarization);
         }
     }
 

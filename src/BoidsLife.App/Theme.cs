@@ -9,8 +9,12 @@ internal static class Theme
     public static readonly Color Yellow = ColorTranslator.FromHtml("#F7CB46");
     public static readonly Color Cream = ColorTranslator.FromHtml("#FFDC8B");
     public static readonly Color OffWhite = ColorTranslator.FromHtml("#FFFDF5");
-    public static readonly Color PreyColor = ColorTranslator.FromHtml("#0284C7");
-    public static readonly Color PredatorColor = ColorTranslator.FromHtml("#E11D48");
+    public static readonly Color PreyColor = ColorTranslator.FromHtml("#0B6FB8");
+    public static readonly Color PredatorColor = ColorTranslator.FromHtml("#D61F45");
+    public static readonly Color Water = ColorTranslator.FromHtml("#EAF6FB");
+    public static readonly Color Grass = ColorTranslator.FromHtml("#2F9460");
+    public static readonly Color Polarization = ColorTranslator.FromHtml("#0B7A55");
+    public static readonly Color VisionRing = ColorTranslator.FromHtml("#7E22CE");
 
     public static readonly Font Body = new("Segoe UI", 10f);
     public static readonly Font Bold = new("Segoe UI Semibold", 10f);

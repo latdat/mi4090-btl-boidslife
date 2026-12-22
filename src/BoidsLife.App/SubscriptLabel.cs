@@ -53,7 +53,8 @@ internal sealed class SubscriptLabel : Control
     {
         base.OnPaint(e);
         Graphics g = e.Graphics;
-        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        // Đặt rõ ClearType: để SystemDefault thì GDI+ có thể vẽ chữ 1 bit, nét bị đè.
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
         float baseEm = Theme.Bold.SizeInPoints * g.DpiY / 72f;
         float baseline = Height - LogicalToDeviceUnits(6);
