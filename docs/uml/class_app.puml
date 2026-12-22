@@ -44,6 +44,7 @@ skinparam ranksep 6
     + WorkbenchControlPanel(start : Action,\n  pause : Action, step : Action, reset : Action,\n  resetWeights : Action,\n  showVision : Action<bool>,\n  showGrass : Action<bool>)
     + SetToolTip(control : Control, caption : string) : void
     + SetPresets(names : IEnumerable<string>) : void
+    + SetDescription(text : string) : void
     + SetAlgorithm(parameters : SimParams) : void
     + SetAlgorithmTimes(bruteForceMs : double?,\n  spatialHashMs : double?) : void
     + ResetSliders(parameters : SimParams) : void
@@ -64,7 +65,7 @@ skinparam ranksep 6
     + {static} EnsureDirectory(filePath : string) : void
   }
   class "WorkbenchLayout" as A_WorkbenchLayout <<static>> {
-    + {static} Build(controlPanel : WorkbenchControlPanel,\n  canvas : CanvasRenderer,\n  scenarioDescription : Label,\n  chart : PopulationChartObserver,\n  inspector : WorkbenchInspector,\n  exports : WorkbenchExportActions,\n  statusLeft : Label,\n  statusRight : Label) : TableLayoutPanel
+    + {static} Build(controlPanel : WorkbenchControlPanel,\n  canvas : CanvasRenderer,\n  chart : PopulationChartObserver,\n  inspector : WorkbenchInspector,\n  exports : WorkbenchExportActions,\n  statusLeft : Label,\n  statusRight : Label) : TableLayoutPanel
   }
   class "AppUiScale" as A_AppUiScale <<static>> {
     + {static} Pixels(logicalPixels : int) : int
