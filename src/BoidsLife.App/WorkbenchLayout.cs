@@ -13,29 +13,36 @@ internal static class WorkbenchLayout
         Label statusLeft,
         Label statusRight)
     {
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(10) };
-        // Tính sẵn một lần để tránh tạo Control tạm trong AppUiScale.Pixels mỗi lần đổi kích thước.
-        int minRightWidth = AppUiScale.Pixels(340);
-        var rightColumn = new ColumnStyle(SizeType.Absolute, minRightWidth);
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(290)));
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Padding = new Padding(10) };
+        var leftColumn = new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(290));
+        root.ColumnStyles.Add(leftColumn);
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        root.ColumnStyles.Add(rightColumn);
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(34)));
-        root.SizeChanged += (_, _) =>
+
+        Button leftToggle = CreateToggleButton();
+        Button rightToggle = CreateToggleButton();
+        var split = new SplitContainer
         {
-            int width = Math.Max(minRightWidth, root.Width * 26 / 100);
-            if (rightColumn.Width != width)
-            {
-                rightColumn.Width = width;
-            }
+            Dock = DockStyle.Fill,
+            Margin = Padding.Empty,
+            FixedPanel = FixedPanel.Panel2,
+            SplitterWidth = 6,
+            TabStop = false,
         };
+        // SplitterPanel bỏ qua Margin của con có Dock.Fill nên đặt khoảng cách bằng Padding.
+        split.Panel1.Padding = new Padding(0, 0, 2, 10);
+        split.Panel2.Padding = new Padding(2, 0, 0, 10);
+        split.Panel1.Controls.Add(BuildViewport(controlPanel, toolBar, canvas, leftToggle, rightToggle));
+        split.Panel2.Controls.Add(BuildAnalytics(controlPanel, chart, inspector, exports));
+
         root.Controls.Add(controlPanel.Root, 0, 0);
-        root.Controls.Add(BuildViewport(controlPanel, toolBar, canvas), 1, 0);
-        root.Controls.Add(BuildAnalytics(controlPanel, chart, inspector, exports), 2, 0);
+        root.Controls.Add(split, 1, 0);
         Control statusBar = BuildStatusBar(statusLeft, statusRight);
-        root.SetColumnSpan(statusBar, 3);
+        root.SetColumnSpan(statusBar, 2);
         root.Controls.Add(statusBar, 0, 1);
+
+        WorkbenchSideColumns.Attach(root, leftColumn, controlPanel, split, leftToggle, rightToggle, canvas);
         return root;
     }
 
@@ -58,13 +65,36 @@ internal static class WorkbenchLayout
         return bar;
     }
 
-    private static Control BuildViewport(WorkbenchControlPanel controlPanel, CanvasToolBar toolBar, CanvasRenderer canvas)
+    private static Control BuildViewport(
+        WorkbenchControlPanel controlPanel,
+        CanvasToolBar toolBar,
+        CanvasRenderer canvas,
+        Button leftToggle,
+        Button rightToggle)
     {
-        var panel = new BorderPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 10, 10) };
+        var panel = new BorderPanel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
+        int toggleWidth = AppUiScale.Pixels(26);
+        var header = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = Theme.Blue,
+            Margin = new Padding(0, 0, 0, 6),
+            Padding = Padding.Empty,
+        };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, toggleWidth));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, toggleWidth));
+        header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         Label heading = Theme.CreateHeading("KHUNG MÔ PHỎNG 2D", Theme.Blue);
+        heading.Margin = Padding.Empty;
         controlPanel.SetToolTip(heading, "Ra khỏi mép này sẽ vào lại từ mép đối diện (mặt xuyến).");
-        AddFullRow(table, heading, 34);
+        header.Controls.Add(leftToggle, 0, 0);
+        header.Controls.Add(heading, 1, 0);
+        header.Controls.Add(rightToggle, 2, 0);
+        AddFullRow(table, header, 34);
         AddFullRow(table, toolBar.Root, 32);
         canvas.Dock = DockStyle.Fill;
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -75,7 +105,7 @@ internal static class WorkbenchLayout
 
     private static Control BuildAnalytics(WorkbenchControlPanel controlPanel, PopulationChartObserver chart, WorkbenchInspector inspector, WorkbenchExportActions exports)
     {
-        var panel = new BorderPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 10) };
+        var panel = new BorderPanel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
@@ -97,6 +127,28 @@ internal static class WorkbenchLayout
         AddButtonRow(table, csvButton, pngButton);
         panel.Controls.Add(table);
         return panel;
+    }
+
+    private static Button CreateToggleButton()
+    {
+        var button = new Button
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Theme.Blue,
+            ForeColor = Color.Black,
+            Font = Theme.Bold,
+            FlatStyle = FlatStyle.Flat,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+            Cursor = Cursors.Hand,
+            TabStop = false,
+            UseVisualStyleBackColor = false,
+        };
+        button.FlatAppearance.BorderSize = 0;
+        button.FlatAppearance.MouseOverBackColor = Theme.HeadingBlue;
+        button.FlatAppearance.MouseDownBackColor = Theme.OffWhite;
+        return button;
     }
 
     private static Button CreateButton(string text, Color color, Action action)
