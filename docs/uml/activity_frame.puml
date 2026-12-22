@@ -23,7 +23,7 @@ if (IsRunning?) then (có)
       else (không)
         :SimulationEngine.StepTick();
         note right
-          Chi tiết một StepTick ở Hình 4.10.
+          Chi tiết một StepTick ở Hình 4.11.
           Điều kiện ngân sách theo phương thức
           SimulationWorkBudget.Run().
         end note
