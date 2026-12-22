@@ -12,7 +12,6 @@ namespace BoidsLife.App;
 internal sealed class PopulationChartObserver : Control, ISimulationObserver
 {
     private const int MaxPoints = 600;
-    private const int SampleEveryTicks = 5;
     private const int PopulationDivisions = 4;
     private const int MaxTimeIntervals = 5;
 
@@ -24,6 +23,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
     private static readonly string[] PolarizationLabels = ["0.0", "0.5", "1.0"];
 
     private readonly List<(double Time, int Prey, int Predator, double Polarization)> _history = new();
+    private readonly int _sampleEveryTicks;
     private int _lastTick = -1;
 
     private int Pad => LogicalToDeviceUnits(3);
@@ -33,9 +33,10 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
     private int SampleGap => LogicalToDeviceUnits(4);
     private float SeriesWidth => LogicalToDeviceUnits(25) / 10f;
 
-    /// <summary>Khởi tạo điều khiển đồ thị với bộ đệm đôi.</summary>
-    public PopulationChartObserver()
+    /// <summary>Khởi tạo điều khiển đồ thị với bộ đệm đôi và chu kỳ lấy mẫu theo tick.</summary>
+    public PopulationChartObserver(int sampleEveryTicks)
     {
+        _sampleEveryTicks = sampleEveryTicks;
         DoubleBuffered = true;
         ResizeRedraw = true;
         BackColor = Theme.OffWhite;
@@ -50,7 +51,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         }
 
         _lastTick = snapshot.Tick;
-        if (snapshot.Tick % SampleEveryTicks != 0)
+        if (snapshot.Tick % _sampleEveryTicks != 0)
         {
             return;
         }

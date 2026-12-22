@@ -12,7 +12,7 @@ internal sealed class WorkbenchForm : Form
     private readonly string _baseDirectory;
     private readonly SimulationController _controller;
     private readonly CanvasRenderer _canvas = new();
-    private readonly PopulationChartObserver _chart = new();
+    private readonly PopulationChartObserver _chart;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 16 };
     private readonly List<(string Path, string Name)> _presets = new();
     private readonly Label _status = new() { Dock = DockStyle.Fill, Font = Theme.Mono, BackColor = Theme.Yellow, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0) };
@@ -36,6 +36,7 @@ internal sealed class WorkbenchForm : Form
         string initialPath = Path.Combine(PresetDirectory, initial);
         _controller = new SimulationController(ConfigLoader.LoadScenario(initialPath), _config.SampleEveryTicks);
         _presetParams = _controller.Scenario.Params;
+        _chart = new PopulationChartObserver(config.SampleEveryTicks);
         _controller.Attach(_canvas);
         _controller.Attach(_chart);
         Text = "Boids & Game of Life Workbench — MI4090";
