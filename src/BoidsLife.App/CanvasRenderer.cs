@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using BoidsLife.Core.Model;
 using BoidsLife.Core.Solver;
 
@@ -14,6 +15,8 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
     private SimSnapshot? _latest;
     private int? _selectedId;
     private double _selectedVision;
+    private Bitmap? _background;
+    private (Size Size, int Dpi, double WorldWidth, double WorldHeight) _backgroundKey;
 
     public CanvasRenderer()
     {
@@ -52,37 +55,83 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
 
     protected override void OnPaint(PaintEventArgs e)
     {
+        if (Width <= 0 || Height <= 0)
+        {
+            return;
+        }
+
         Graphics g = e.Graphics;
-        g.Clear(Theme.OffWhite);
         if (_latest is null)
         {
+            g.Clear(Theme.OffWhite);
             g.DrawString("Chưa có dữ liệu", Theme.Bold, Brushes.Black, 12, 12);
             return;
         }
 
         SimSnapshot snapshot = _latest;
         (float scale, PointF origin) = ComputeLayout(snapshot);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
+        Bitmap background = EnsureBackground(snapshot, scale, origin);
+
+        // Dùng đích pixel nguyên và SourceCopy để tránh co giãn theo DPI và hòa trộn dư thừa.
+        g.CompositingMode = CompositingMode.SourceCopy;
+        g.DrawImage(background, new Rectangle(0, 0, background.Width, background.Height));
+        g.CompositingMode = CompositingMode.SourceOver;
+
         g.TranslateTransform(origin.X, origin.Y);
         g.ScaleTransform(scale, scale);
 
-        var world = new RectangleF(0, 0, (float)snapshot.WorldWidth, (float)snapshot.WorldHeight);
-        g.FillRectangle(Brushes.White, world);
+        g.SmoothingMode = SmoothingMode.None;
         if (ShowGrass)
         {
             DrawGrass(g, snapshot);
         }
 
         DrawCoordinateGrid(g, snapshot, scale);
+
+        g.SmoothingMode = SmoothingMode.AntiAlias;
         DrawAgents(g, snapshot, scale);
+
+        g.SmoothingMode = SmoothingMode.None;
         using (var border = new Pen(Color.Black, 3f / scale))
         {
-            g.DrawRectangle(border, world.X, world.Y, world.Width, world.Height);
+            g.DrawRectangle(border, 0, 0, (float)snapshot.WorldWidth, (float)snapshot.WorldHeight);
         }
 
         g.ResetTransform();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _background?.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private Bitmap EnsureBackground(SimSnapshot snapshot, float scale, PointF origin)
+    {
+        var key = (Size, Dpi: DeviceDpi, snapshot.WorldWidth, snapshot.WorldHeight);
+        if (_background is not null && _backgroundKey == key)
+        {
+            return _background;
+        }
+
+        _background?.Dispose();
+        var bitmap = new Bitmap(key.Size.Width, key.Size.Height, PixelFormat.Format32bppPArgb);
+
+        // Khớp DPI của bitmap với màn hình hiện tại để cỡ chữ điểm (pt) giữ đúng tỉ lệ.
+        bitmap.SetResolution(key.Dpi, key.Dpi);
+        using var g = Graphics.FromImage(bitmap);
+        g.Clear(Theme.OffWhite);
+        g.FillRectangle(Brushes.White, origin.X, origin.Y, scale * (float)snapshot.WorldWidth, scale * (float)snapshot.WorldHeight);
         DrawAxisLabels(g, snapshot, scale, origin);
         DrawLegend(g);
+
+        _background = bitmap;
+        _backgroundKey = key;
+        return bitmap;
     }
 
     private (float Scale, PointF Origin) ComputeLayout(SimSnapshot snapshot)
@@ -114,7 +163,7 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
 
     private static void DrawCoordinateGrid(Graphics g, SimSnapshot snapshot, float scale)
     {
-        using var pen = new Pen(Color.FromArgb(70, 0, 0, 0), 1f / scale) { DashStyle = DashStyle.Dash };
+        using var pen = new Pen(Color.FromArgb(60, 20, 60, 90), 1f / scale);
         for (float x = GridSpacingWorld; x < snapshot.WorldWidth; x += GridSpacingWorld)
         {
             g.DrawLine(pen, x, 0, x, (float)snapshot.WorldHeight);
