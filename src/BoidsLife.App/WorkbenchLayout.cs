@@ -6,7 +6,6 @@ internal static class WorkbenchLayout
     public static TableLayoutPanel Build(
         WorkbenchControlPanel controlPanel,
         CanvasRenderer canvas,
-        Label scenarioDescription,
         PopulationChartObserver chart,
         WorkbenchInspector inspector,
         WorkbenchExportActions exports,
@@ -31,7 +30,7 @@ internal static class WorkbenchLayout
             }
         };
         root.Controls.Add(controlPanel.Root, 0, 0);
-        root.Controls.Add(BuildViewport(controlPanel, canvas, scenarioDescription), 1, 0);
+        root.Controls.Add(BuildViewport(controlPanel, canvas), 1, 0);
         root.Controls.Add(BuildAnalytics(controlPanel, chart, inspector, exports), 2, 0);
         Control statusBar = BuildStatusBar(statusLeft, statusRight);
         root.SetColumnSpan(statusBar, 3);
@@ -58,20 +57,13 @@ internal static class WorkbenchLayout
         return bar;
     }
 
-    private static Control BuildViewport(WorkbenchControlPanel controlPanel, CanvasRenderer canvas, Label scenarioDescription)
+    private static Control BuildViewport(WorkbenchControlPanel controlPanel, CanvasRenderer canvas)
     {
         var panel = new BorderPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 10, 10) };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
         Label heading = Theme.CreateHeading("KHUNG MÔ PHỎNG 2D", Theme.Blue);
         controlPanel.SetToolTip(heading, "Ra khỏi mép này sẽ vào lại từ mép đối diện (mặt xuyến).");
-        // Mô tả nằm cùng hàng tiêu đề để không lấy chiều cao của khung mô phỏng.
-        var titleRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, BackColor = Theme.Blue, Margin = heading.Margin };
-        heading.Margin = Padding.Empty;
-        titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(190)));
-        titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        titleRow.Controls.Add(heading);
-        titleRow.Controls.Add(scenarioDescription);
-        AddFullRow(table, titleRow, 38);
+        AddFullRow(table, heading, 34);
         canvas.Dock = DockStyle.Fill;
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         table.Controls.Add(canvas);

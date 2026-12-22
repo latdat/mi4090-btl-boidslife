@@ -15,16 +15,6 @@ internal sealed class WorkbenchForm : Form
     private readonly PopulationChartObserver _chart;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 16 };
     private readonly List<(string Path, string Name)> _presets = new();
-    private readonly Label _scenarioDescription = new()
-    {
-        Dock = DockStyle.Fill,
-        Font = Theme.Small,
-        ForeColor = Color.Black,
-        BackColor = Theme.Blue,
-        TextAlign = ContentAlignment.MiddleLeft,
-        AutoEllipsis = true,
-        Margin = Padding.Empty,
-    };
     private readonly Label _statusLeft = new()
     {
         Dock = DockStyle.Fill,
@@ -72,8 +62,8 @@ internal sealed class WorkbenchForm : Form
         _controller.Attach(_chart);
         _controller.Attach(_inspector);
         Text = "Boids & Game of Life Workbench — MI4090";
-        ClientSize = new Size(Px(1280), Px(630));
-        MinimumSize = new Size(Px(1100), Px(668));
+        ClientSize = new Size(Px(1280), Px(634));
+        MinimumSize = new Size(Px(1100), Px(672));
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Theme.Blue;
         KeyPreview = true;
@@ -152,7 +142,7 @@ internal sealed class WorkbenchForm : Form
     }
     private void BuildLayout()
     {
-        Controls.Add(WorkbenchLayout.Build(_controlPanel, _canvas, _scenarioDescription, _chart, _inspector, _exports, _statusLeft, _statusRight));
+        Controls.Add(WorkbenchLayout.Build(_controlPanel, _canvas, _chart, _inspector, _exports, _statusLeft, _statusRight));
     }
 
     private void WireEvents()
@@ -246,7 +236,7 @@ internal sealed class WorkbenchForm : Form
             _algorithmTimes.Clear();
             _controlPanel.SetAlgorithm(_controller.Scenario.Params);
             _controlPanel.ResetSliders(_controller.Scenario.Params);
-            _scenarioDescription.Text = _controller.Scenario.Description;
+            _controlPanel.SetDescription(_controller.Scenario.Description);
         });
         RefreshAll();
     }
@@ -333,7 +323,7 @@ internal sealed class WorkbenchForm : Form
         _controlPanel.PresetBox.SelectedIndex = index;
         _controlPanel.SetAlgorithm(_controller.Scenario.Params);
         _controlPanel.ResetSliders(_controller.Scenario.Params);
-        _scenarioDescription.Text = _controller.Scenario.Description;
+        _controlPanel.SetDescription(_controller.Scenario.Description);
     }
 
     /// <summary>Chạy một thao tác điều khiển; lỗi nghiệp vụ được hiển thị rõ ràng và mô phỏng chuyển sang Pause.</summary>

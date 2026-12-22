@@ -11,6 +11,15 @@ internal sealed class WorkbenchControlPanel
     private static readonly Font ResetWeightsFont = new("Segoe UI Semibold", 8.5f);
 
     private readonly List<SliderBinding> _sliders = new();
+    private readonly Label _descriptionLabel = new()
+    {
+        Font = Theme.Small,
+        ForeColor = Color.Black,
+        Dock = DockStyle.Fill,
+        AutoEllipsis = true,
+        TextAlign = ContentAlignment.TopLeft,
+        Margin = new Padding(3, 0, 3, 0),
+    };
     private readonly Label _bruteForceTimeLabel;
     private readonly Label _spatialHashTimeLabel;
     private readonly Button _startButton;
@@ -67,6 +76,8 @@ internal sealed class WorkbenchControlPanel
 
     public void SetPresets(IEnumerable<string> names) => PresetBox.Items.AddRange(names.Cast<object>().ToArray());
 
+    public void SetDescription(string text) => _descriptionLabel.Text = text;
+
     public void SetAlgorithm(SimParams parameters) => AlgorithmBox.SelectedItem = parameters.NeighborSearch;
 
     public void SetAlgorithmTimes(double? bruteForceMs, double? spatialHashMs)
@@ -120,8 +131,22 @@ internal sealed class WorkbenchControlPanel
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
         AddFullRow(table, Theme.CreateHeading("BẢNG ĐIỀU KHIỂN", Theme.Yellow), 34);
-        AddFullRow(table, new Label { Text = "Kịch bản", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
-        AddFullRow(table, PresetBox, 30);
+        // Bảng con giữ cột nhãn hẹp hơn cột 50 % của bảng chính.
+        var presetRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        presetRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(74)));
+        presetRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        presetRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        presetRow.Controls.Add(new Label { Text = "Kịch bản", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        presetRow.Controls.Add(PresetBox, 1, 0);
+        AddFullRow(table, presetRow, 30);
+        AddFullRow(table, _descriptionLabel, 32);
         AddPairRow(table, _startButton, _pauseButton, 34);
         AddPairRow(
             table,
@@ -159,7 +184,7 @@ internal sealed class WorkbenchControlPanel
         var grass = new CheckBox { Text = "Hiện cỏ", Dock = DockStyle.Fill, Font = Theme.Body, Checked = true, Margin = new Padding(3, 0, 3, 0) };
         _toolTip.SetToolTip(grass, "Cỏ mọc và tàn theo luật Game of Life của Conway, không phải sinh trưởng thật.");
         grass.CheckedChanged += (_, _) => showGrass(grass.Checked);
-        AddPairRow(table, vision, grass, 26);
+        AddPairRow(table, vision, grass, 22);
 
         AddFullRow(table, new Label { Text = "Cách tìm cá lân cận (ms mỗi bước)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
         AddFullRow(table, AlgorithmBox, 30);
