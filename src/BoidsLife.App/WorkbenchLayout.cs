@@ -62,7 +62,7 @@ internal static class WorkbenchLayout
     {
         var panel = new BorderPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 10, 10) };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
-        Label heading = Theme.CreateHeading("CANVAS VIEWPORT 2D (MẶT XUYẾN)", Theme.Blue);
+        Label heading = Theme.CreateHeading("KHUNG MÔ PHỎNG 2D", Theme.Blue);
         controlPanel.SetToolTip(heading, "Ra khỏi mép này sẽ vào lại từ mép đối diện (mặt xuyến).");
         AddFullRow(table, heading, 34);
         AddFullRow(table, scenarioDescription, 38);
@@ -85,13 +85,13 @@ internal static class WorkbenchLayout
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         table.SetColumnSpan(chart, 2);
         table.Controls.Add(chart);
-        AddFullRow(table, Theme.CreateHeading("AGENT INSPECTOR", Theme.Green), 34);
+        AddFullRow(table, Theme.CreateHeading("CÁ THỂ ĐANG CHỌN", Theme.Green), 34);
         controlPanel.SetToolTip(inspector.View, "Nhấn Esc hoặc nhấp ra ngoài khung để bỏ chọn.");
         table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(180)));
         table.SetColumnSpan(inspector.View, 2);
         table.Controls.Add(inspector.View);
-        Button csvButton = CreateButton("XUẤT CSV", Theme.Yellow, exports.ExportCsv);
-        Button pngButton = CreateButton("CHỤP PNG", Theme.Green, exports.SavePngSnapshot);
+        Button csvButton = CreateButton("LƯU SỐ LIỆU (CSV)", Theme.Blue, exports.ExportCsv);
+        Button pngButton = CreateButton("LƯU ẢNH (PNG)", Theme.Blue, exports.SavePngSnapshot);
         controlPanel.SetToolTip(csvButton, "Lưu số cá, cỏ, tốc độ và φ theo thời gian để mở bằng Excel.");
         controlPanel.SetToolTip(pngButton, "Lưu khung mô phỏng để chèn vào bài thực hành hoặc báo cáo.");
         AddButtonRow(table, csvButton, pngButton);

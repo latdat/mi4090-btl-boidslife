@@ -7,7 +7,7 @@ namespace BoidsLife.App;
 /// <summary>Hiển thị thông tin tác tử đang được chọn và báo khi tác tử đó chết (Observer).</summary>
 internal sealed class WorkbenchInspector : ISimulationObserver
 {
-    private const string EmptyHint = "Nhấp vào một cá thể trong viewport\nđể xem năng lượng, tốc độ và bộ gen.";
+    private const string EmptyHint = "Nhấp vào một con cá để xem năng lượng,\ntốc độ và gen.";
 
     private AgentKind? _selectedKind;
     private string? _deathNotice;

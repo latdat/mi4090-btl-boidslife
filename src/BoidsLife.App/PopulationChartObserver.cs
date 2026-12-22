@@ -18,7 +18,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
     private const string TitleText = "Biến động quần thể";
     private const string PreyAxisName = "Con mồi (cá thể)";
     private const string PredatorAxisName = "Kẻ săn mồi (cá thể)";
-    private const string PolarizationAxisName = "Phân cực φ (0–1, không thứ nguyên)";
+    private const string PolarizationAxisName = "Phân cực φ (0: tản mát, 1: cùng hướng)";
     private const string TimeAxisCaption = "Thời gian mô phỏng (s)";
     private static readonly string[] PolarizationLabels = ["0.0", "0.5", "1.0"];
 

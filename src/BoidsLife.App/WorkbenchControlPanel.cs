@@ -121,7 +121,7 @@ internal sealed class WorkbenchControlPanel
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
         AddFullRow(table, Theme.CreateHeading("BẢNG ĐIỀU KHIỂN", Theme.Yellow), 34);
-        AddFullRow(table, new Label { Text = "Chọn Preset (1-click)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
+        AddFullRow(table, new Label { Text = "Kịch bản", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
         AddFullRow(table, PresetBox, 30);
         AddPairRow(table, _startButton, _pauseButton, 34);
         AddPairRow(
@@ -162,7 +162,7 @@ internal sealed class WorkbenchControlPanel
         grass.CheckedChanged += (_, _) => showGrass(grass.Checked);
         AddPairRow(table, vision, grass, 26);
 
-        AddFullRow(table, new Label { Text = "Thuật toán láng giềng (TB ms/tick)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
+        AddFullRow(table, new Label { Text = "Cách tìm cá lân cận (ms mỗi bước)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
         AddFullRow(table, AlgorithmBox, 30);
         AddPairRow(table, _bruteForceTimeLabel, _spatialHashTimeLabel, 18);
         // Hàng rỗng nhận toàn bộ phần cao dư khi phóng to để các hàng điều khiển dính sát phía trên.

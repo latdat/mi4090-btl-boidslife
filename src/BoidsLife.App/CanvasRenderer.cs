@@ -321,7 +321,7 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         [
             ("Con mồi", AgentKind.Prey, fishLength, CreatureSprites.FishTailBend),
             ("Kẻ săn mồi", AgentKind.Predator, sharkLength, CreatureSprites.SharkTailBend),
-            ("Cỏ (Game of Life)", null, grassSize, 0f),
+            ("Cỏ", null, grassSize, 0f),
         ];
 
         float textHeight = g.MeasureString(items[0].Label, Theme.Body).Height;
