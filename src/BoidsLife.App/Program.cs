@@ -18,6 +18,12 @@ internal static class Program
         try
         {
             AppConfig config = ConfigLoader.LoadAppConfig(Path.Combine(baseDirectory, "config.json"));
+            if (config.SampleEveryTicks <= 0)
+            {
+                throw new CustomConfigException(
+                    $"config.json: SampleEveryTicks = {config.SampleEveryTicks} không hợp lệ, phải là số nguyên dương.");
+            }
+
             string? screenshotPath = ReadOption(args, "--screenshot");
             string? stressLogPath = ReadOption(args, "--stress-log");
             using var form = new WorkbenchForm(config, baseDirectory, ReadOption(args, "--preset"));
