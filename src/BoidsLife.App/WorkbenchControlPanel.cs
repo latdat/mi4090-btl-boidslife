@@ -30,11 +30,14 @@ internal sealed class WorkbenchControlPanel
         Action<bool> showGrass)
     {
         PresetBox = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Body };
+        _toolTip.SetToolTip(PresetBox, "Chọn kịch bản có sẵn; mô phỏng quay về tick 0.");
         AlgorithmBox = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Body };
         AlgorithmBox.Items.AddRange(Enum.GetValues<NeighborSearchKind>().Cast<object>().ToArray());
+        _toolTip.SetToolTip(AlgorithmBox, "Hai cách tìm lân cận; đổi được khi đang chạy để so thời gian mỗi tick.");
         _bruteForceTimeLabel = CreateTimeLabel(ContentAlignment.MiddleLeft);
         _spatialHashTimeLabel = CreateTimeLabel(ContentAlignment.MiddleRight);
         SpeedBar = new TrackBar { Minimum = 1, Maximum = MaxTicksPerFrame, Value = 1, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0), AccessibleName = "Tốc độ" };
+        _toolTip.SetToolTip(SpeedBar, "Số tick tính trong mỗi khung hình, từ 1 đến 10.");
         SpeedLabel = new Label { Dock = DockStyle.Fill, Font = Theme.Bold, TextAlign = ContentAlignment.BottomLeft };
         _startButton = CreateButton("▶ START", Theme.Green, "Chạy (Space)", start);
         _pauseButton = CreateButton("❚❚ PAUSE", Theme.Yellow, "Tạm dừng (Space)", pause);
@@ -59,6 +62,9 @@ internal sealed class WorkbenchControlPanel
     public event Action<NeighborSearchKind>? AlgorithmSelected;
 
     public event Action<SliderBinding>? SliderChanged;
+
+    /// <summary>Gắn chú giải cho điều khiển bên ngoài để dùng chung một <see cref="ToolTip"/>.</summary>
+    public void SetToolTip(Control control, string caption) => _toolTip.SetToolTip(control, caption);
 
     public void SetPresets(IEnumerable<string> names) => PresetBox.Items.AddRange(names.Cast<object>().ToArray());
 
@@ -134,21 +140,25 @@ internal sealed class WorkbenchControlPanel
         // Viền mảnh và chữ nhỏ hơn để không cắt dấu trong hàng 30 px.
         resetWeightsButton.Font = ResetWeightsFont;
         resetWeightsButton.FlatAppearance.BorderSize = 2;
+        var weightsLabel = new Label { Text = "Trọng số con mồi", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
+        _toolTip.SetToolTip(weightsLabel, "Các trọng số có đơn vị khác nhau, nên không so độ lớn giữa chúng; mỗi thanh đi từ 0 đến 2 lần giá trị của kịch bản.");
         AddPairRow(
             table,
-            new Label { Text = "Trọng số con mồi", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft },
+            weightsLabel,
             resetWeightsButton,
             30);
 
-        AddSlider(table, "Tách đàn", "s", p => p.WeightSeparation, (p, v) => p with { WeightSeparation = v }, "0");
-        AddSlider(table, "Đồng hướng", "a", p => p.WeightAlignment, (p, v) => p with { WeightAlignment = v }, "0.00");
-        AddSlider(table, "Hướng tâm", "c", p => p.WeightCohesion, (p, v) => p with { WeightCohesion = v }, "0.00");
-        AddSlider(table, "Tìm thức ăn", "t", p => p.WeightSeek, (p, v) => p with { WeightSeek = v }, "0");
-        AddSlider(table, "Né kẻ săn mồi", "f", p => p.WeightFlee, (p, v) => p with { WeightFlee = v }, "0");
+        AddSlider(table, "Tách đàn", "s", p => p.WeightSeparation, (p, v) => p with { WeightSeparation = v }, "0", "Đẩy con mồi ra xa các con cùng loài ở quá gần.");
+        AddSlider(table, "Đồng hướng", "a", p => p.WeightAlignment, (p, v) => p with { WeightAlignment = v }, "0.00", "Kéo vận tốc của con mồi về vận tốc trung bình của các con lân cận.");
+        AddSlider(table, "Hướng tâm", "c", p => p.WeightCohesion, (p, v) => p with { WeightCohesion = v }, "0.00", "Kéo con mồi về tâm của các con lân cận.");
+        AddSlider(table, "Tìm thức ăn", "t", p => p.WeightSeek, (p, v) => p with { WeightSeek = v }, "0", "Kéo con mồi tới ô cỏ gần nhất trong tầm nhìn.");
+        AddSlider(table, "Né kẻ săn mồi", "f", p => p.WeightFlee, (p, v) => p with { WeightFlee = v }, "0", "Đẩy con mồi ra xa kẻ săn mồi trong tầm nhìn.");
 
         var vision = new CheckBox { Text = "Vòng tầm nhìn", Dock = DockStyle.Fill, Font = Theme.Body, Checked = true, Margin = new Padding(3, 0, 3, 0) };
+        _toolTip.SetToolTip(vision, "Vẽ tầm nhìn của cá thể đang chọn.");
         vision.CheckedChanged += (_, _) => showVision(vision.Checked);
         var grass = new CheckBox { Text = "Hiện cỏ", Dock = DockStyle.Fill, Font = Theme.Body, Checked = true, Margin = new Padding(3, 0, 3, 0) };
+        _toolTip.SetToolTip(grass, "Cỏ mọc và tàn theo luật Game of Life của Conway, không phải sinh trưởng thật.");
         grass.CheckedChanged += (_, _) => showGrass(grass.Checked);
         AddPairRow(table, vision, grass, 26);
 
@@ -184,10 +194,12 @@ internal sealed class WorkbenchControlPanel
             ? string.Create(CultureInfo.InvariantCulture, $"{kind}: {value:0.00} ms")
             : $"{kind}: – ms";
 
-    private void AddSlider(TableLayoutPanel table, string name, string subscript, Func<SimParams, double> read, Func<SimParams, double, SimParams> write, string format)
+    private void AddSlider(TableLayoutPanel table, string name, string subscript, Func<SimParams, double> read, Func<SimParams, double, SimParams> write, string format, string tooltip)
     {
         var label = new SubscriptLabel(name, subscript) { Dock = DockStyle.Fill };
         var bar = new TrackBar { Minimum = 0, Maximum = 2 * SliderNeutral, Value = SliderNeutral, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0), AccessibleName = $"{name} w_{subscript}" };
+        _toolTip.SetToolTip(label, tooltip);
+        _toolTip.SetToolTip(bar, tooltip);
         var binding = new SliderBinding(label, bar, read, write, format);
         bar.ValueChanged += (_, _) =>
         {

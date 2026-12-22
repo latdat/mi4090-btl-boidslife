@@ -15,6 +15,16 @@ internal sealed class WorkbenchForm : Form
     private readonly PopulationChartObserver _chart;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 16 };
     private readonly List<(string Path, string Name)> _presets = new();
+    private readonly Label _scenarioDescription = new()
+    {
+        Dock = DockStyle.Fill,
+        Font = Theme.Body,
+        ForeColor = Color.Black,
+        BackColor = Color.White,
+        TextAlign = ContentAlignment.MiddleLeft,
+        AutoEllipsis = true,
+        Margin = Padding.Empty,
+    };
     private readonly Label _statusLeft = new()
     {
         Dock = DockStyle.Fill,
@@ -141,7 +151,7 @@ internal sealed class WorkbenchForm : Form
     }
     private void BuildLayout()
     {
-        Controls.Add(WorkbenchLayout.Build(_controlPanel, _canvas, _chart, _inspector, _exports, _statusLeft, _statusRight));
+        Controls.Add(WorkbenchLayout.Build(_controlPanel, _canvas, _scenarioDescription, _chart, _inspector, _exports, _statusLeft, _statusRight));
     }
 
     private void WireEvents()
@@ -192,7 +202,7 @@ internal sealed class WorkbenchForm : Form
             _algorithmTimes.TryGetValue(NeighborSearchKind.BruteForce, out double bruteMs) ? bruteMs : null,
             _algorithmTimes.TryGetValue(NeighborSearchKind.SpatialHash, out double hashMs) ? hashMs : null);
         string state = !_controller.IsRunning
-            ? "TẠM DỪNG"
+            ? world.Tick == 0 ? "TẠM DỪNG | Bấm START để chạy" : "TẠM DỪNG"
             : _simulationSlow ? "ĐANG CHẬM" : "ĐANG CHẠY";
         _statusLeft.Text = string.Create(CultureInfo.InvariantCulture,
             $"{state} | t = {world.Time:0.0} s | Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô");
@@ -235,6 +245,7 @@ internal sealed class WorkbenchForm : Form
             _algorithmTimes.Clear();
             _controlPanel.SetAlgorithm(_controller.Scenario.Params);
             _controlPanel.ResetSliders(_controller.Scenario.Params);
+            _scenarioDescription.Text = _controller.Scenario.Description;
         });
         RefreshAll();
     }
@@ -314,6 +325,7 @@ internal sealed class WorkbenchForm : Form
         _controlPanel.PresetBox.SelectedIndex = Math.Max(0, index);
         _controlPanel.SetAlgorithm(_controller.Scenario.Params);
         _controlPanel.ResetSliders(_controller.Scenario.Params);
+        _scenarioDescription.Text = _controller.Scenario.Description;
     }
 
     /// <summary>Chạy một thao tác điều khiển; lỗi nghiệp vụ được hiển thị rõ ràng và mô phỏng chuyển sang Pause.</summary>

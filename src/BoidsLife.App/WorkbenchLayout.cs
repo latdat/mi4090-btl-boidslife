@@ -6,6 +6,7 @@ internal static class WorkbenchLayout
     public static TableLayoutPanel Build(
         WorkbenchControlPanel controlPanel,
         CanvasRenderer canvas,
+        Label scenarioDescription,
         PopulationChartObserver chart,
         WorkbenchInspector inspector,
         WorkbenchExportActions exports,
@@ -30,8 +31,8 @@ internal static class WorkbenchLayout
             }
         };
         root.Controls.Add(controlPanel.Root, 0, 0);
-        root.Controls.Add(BuildViewport(canvas), 1, 0);
-        root.Controls.Add(BuildAnalytics(chart, inspector, exports), 2, 0);
+        root.Controls.Add(BuildViewport(controlPanel, canvas, scenarioDescription), 1, 0);
+        root.Controls.Add(BuildAnalytics(controlPanel, chart, inspector, exports), 2, 0);
         Control statusBar = BuildStatusBar(statusLeft, statusRight);
         root.SetColumnSpan(statusBar, 3);
         root.Controls.Add(statusBar, 0, 1);
@@ -57,11 +58,14 @@ internal static class WorkbenchLayout
         return bar;
     }
 
-    private static Control BuildViewport(CanvasRenderer canvas)
+    private static Control BuildViewport(WorkbenchControlPanel controlPanel, CanvasRenderer canvas, Label scenarioDescription)
     {
         var panel = new BorderPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 10, 10) };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
-        AddFullRow(table, Theme.CreateHeading("CANVAS VIEWPORT 2D (MẶT XUYẾN)", Theme.Blue), 34);
+        Label heading = Theme.CreateHeading("CANVAS VIEWPORT 2D (MẶT XUYẾN)", Theme.Blue);
+        controlPanel.SetToolTip(heading, "Ra khỏi mép này sẽ vào lại từ mép đối diện (mặt xuyến).");
+        AddFullRow(table, heading, 34);
+        AddFullRow(table, scenarioDescription, 38);
         canvas.Dock = DockStyle.Fill;
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         table.Controls.Add(canvas);
@@ -69,22 +73,28 @@ internal static class WorkbenchLayout
         return panel;
     }
 
-    private static Control BuildAnalytics(PopulationChartObserver chart, WorkbenchInspector inspector, WorkbenchExportActions exports)
+    private static Control BuildAnalytics(WorkbenchControlPanel controlPanel, PopulationChartObserver chart, WorkbenchInspector inspector, WorkbenchExportActions exports)
     {
         var panel = new BorderPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 10) };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         AddFullRow(table, Theme.CreateHeading("BIỂU ĐỒ QUẦN THỂ", Theme.Pink), 34);
+        controlPanel.SetToolTip(chart, "Phân cực φ – 0: mỗi con một hướng; 1: cả đàn cùng hướng.");
         chart.Dock = DockStyle.Fill;
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         table.SetColumnSpan(chart, 2);
         table.Controls.Add(chart);
         AddFullRow(table, Theme.CreateHeading("AGENT INSPECTOR", Theme.Green), 34);
+        controlPanel.SetToolTip(inspector.View, "Nhấn Esc hoặc nhấp ra ngoài khung để bỏ chọn.");
         table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(180)));
         table.SetColumnSpan(inspector.View, 2);
         table.Controls.Add(inspector.View);
-        AddButtonRow(table, CreateButton("XUẤT CSV", Theme.Yellow, exports.ExportCsv), CreateButton("CHỤP PNG", Theme.Green, exports.SavePngSnapshot));
+        Button csvButton = CreateButton("XUẤT CSV", Theme.Yellow, exports.ExportCsv);
+        Button pngButton = CreateButton("CHỤP PNG", Theme.Green, exports.SavePngSnapshot);
+        controlPanel.SetToolTip(csvButton, "Lưu số cá, cỏ, tốc độ và φ theo thời gian để mở bằng Excel.");
+        controlPanel.SetToolTip(pngButton, "Lưu khung mô phỏng để chèn vào bài thực hành hoặc báo cáo.");
+        AddButtonRow(table, csvButton, pngButton);
         panel.Controls.Add(table);
         return panel;
     }
