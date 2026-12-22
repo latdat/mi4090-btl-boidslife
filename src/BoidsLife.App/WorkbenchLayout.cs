@@ -5,6 +5,7 @@ internal static class WorkbenchLayout
 {
     public static TableLayoutPanel Build(
         WorkbenchControlPanel controlPanel,
+        CanvasToolBar toolBar,
         CanvasRenderer canvas,
         PopulationChartObserver chart,
         WorkbenchInspector inspector,
@@ -30,7 +31,7 @@ internal static class WorkbenchLayout
             }
         };
         root.Controls.Add(controlPanel.Root, 0, 0);
-        root.Controls.Add(BuildViewport(controlPanel, canvas), 1, 0);
+        root.Controls.Add(BuildViewport(controlPanel, toolBar, canvas), 1, 0);
         root.Controls.Add(BuildAnalytics(controlPanel, chart, inspector, exports), 2, 0);
         Control statusBar = BuildStatusBar(statusLeft, statusRight);
         root.SetColumnSpan(statusBar, 3);
@@ -57,13 +58,14 @@ internal static class WorkbenchLayout
         return bar;
     }
 
-    private static Control BuildViewport(WorkbenchControlPanel controlPanel, CanvasRenderer canvas)
+    private static Control BuildViewport(WorkbenchControlPanel controlPanel, CanvasToolBar toolBar, CanvasRenderer canvas)
     {
         var panel = new BorderPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 10, 10) };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
         Label heading = Theme.CreateHeading("KHUNG MÔ PHỎNG 2D", Theme.Blue);
         controlPanel.SetToolTip(heading, "Ra khỏi mép này sẽ vào lại từ mép đối diện (mặt xuyến).");
         AddFullRow(table, heading, 34);
+        AddFullRow(table, toolBar.Root, 32);
         canvas.Dock = DockStyle.Fill;
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         table.Controls.Add(canvas);

@@ -38,6 +38,7 @@ internal sealed class WorkbenchForm : Form
     };
     private readonly Stopwatch _frameClock = Stopwatch.StartNew();
     private readonly WorkbenchControlPanel _controlPanel;
+    private readonly CanvasToolBar _toolBar;
     private readonly WorkbenchInspector _inspector;
     private readonly WorkbenchExportActions _exports;
     private readonly Dictionary<NeighborSearchKind, double> _algorithmTimes = new();
@@ -76,6 +77,7 @@ internal sealed class WorkbenchForm : Form
             ResetWeights,
             value => _canvas.ShowVisionRing = value,
             value => _canvas.ShowGrass = value);
+        _toolBar = new CanvasToolBar(_controlPanel.SetToolTip);
         _exports = new WorkbenchExportActions(this, _controller, _canvas, ExportDirectory);
         BuildLayout();
         WireEvents();
@@ -133,6 +135,7 @@ internal sealed class WorkbenchForm : Form
                 ResetSimulation();
                 return true;
             case Keys.Escape:
+                _toolBar.Reset();
                 ClearSelection();
                 // Trả về xử lý mặc định để phím Esc đồng thời đóng danh sách thả xuống đang mở.
                 return base.ProcessCmdKey(ref msg, keyData);
@@ -142,7 +145,7 @@ internal sealed class WorkbenchForm : Form
     }
     private void BuildLayout()
     {
-        Controls.Add(WorkbenchLayout.Build(_controlPanel, _canvas, _chart, _inspector, _exports, _statusLeft, _statusRight));
+        Controls.Add(WorkbenchLayout.Build(_controlPanel, _toolBar, _canvas, _chart, _inspector, _exports, _statusLeft, _statusRight));
     }
 
     private void WireEvents()
@@ -151,8 +154,8 @@ internal sealed class WorkbenchForm : Form
         _controlPanel.PresetSelected += OnPresetSelected;
         _controlPanel.AlgorithmSelected += OnAlgorithmSelected;
         _controlPanel.SliderChanged += OnSliderChanged;
-        _canvas.WorldClicked += SelectAtPosition;
-        _canvas.OutsideClicked += ClearSelection;
+        _canvas.WorldClicked += OnWorldClicked;
+        _canvas.OutsideClicked += OnOutsideClicked;
     }
 
     private void OnFrame()
@@ -209,6 +212,42 @@ internal sealed class WorkbenchForm : Form
         AgentInfo? info = _inspector.SelectedId.HasValue ? _controller.InspectAgent(_inspector.SelectedId.Value) : null;
         _inspector.Refresh(info, _canvas, _controller.World.Params);
     }
+    private void OnWorldClicked(Vector2D position, double pickRadius)
+    {
+        CanvasTool tool = _toolBar.Current;
+        if (tool == CanvasTool.Select)
+        {
+            SelectAtPosition(position, pickRadius);
+            return;
+        }
+
+        RunGuarded(() =>
+        {
+            switch (tool)
+            {
+                case CanvasTool.PlacePrey:
+                    _controller.PlacePrey(position);
+                    break;
+                case CanvasTool.PlacePredator:
+                    _controller.PlacePredator(position);
+                    break;
+                case CanvasTool.PlantGrass:
+                    _controller.PlantGrass(position);
+                    break;
+                default:
+                    break;
+            }
+        });
+        _canvas.OnSimulationTick(_controller.BuildSnapshot());
+        RefreshAll();
+    }
+    private void OnOutsideClicked()
+    {
+        if (_toolBar.Current == CanvasTool.Select)
+        {
+            ClearSelection();
+        }
+    }
     private void SelectAtPosition(Vector2D position, double pickRadius)
     {
         AgentInfo? info = _controller.SelectAgentAt(position, pickRadius);
@@ -237,6 +276,7 @@ internal sealed class WorkbenchForm : Form
             _controlPanel.SetAlgorithm(_controller.Scenario.Params);
             _controlPanel.ResetSliders(_controller.Scenario.Params);
             _controlPanel.SetDescription(_controller.Scenario.Description);
+            _toolBar.Reset();
         });
         RefreshAll();
     }
