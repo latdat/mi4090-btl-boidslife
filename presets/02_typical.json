@@ -1,6 +1,6 @@
 {
   "Name": "02 Kịch bản điển hình",
-  "Description": "80 con mồi + 4 kẻ săn mồi; quan sát dao động quần thể kiểu Lotka-Volterra.",
+  "Description": "80 con mồi và 4 kẻ săn mồi; quan sát cách đàn cá hình thành và né kẻ săn mồi.",
   "Params": {
     "Seed": 42
   },
