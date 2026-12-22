@@ -269,11 +269,11 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         int sharkLength = LogicalToDeviceUnits(34);
         int grassSize = LogicalToDeviceUnits(16);
 
-        (string Label, AgentKind? Kind, int Width)[] items =
+        (string Label, AgentKind? Kind, int Width, float TailBend)[] items =
         [
-            ("Con mồi", AgentKind.Prey, fishLength),
-            ("Kẻ săn mồi", AgentKind.Predator, sharkLength),
-            ("Cỏ (Game of Life)", null, grassSize),
+            ("Con mồi", AgentKind.Prey, fishLength, CreatureSprites.FishTailBend),
+            ("Kẻ săn mồi", AgentKind.Predator, sharkLength, CreatureSprites.SharkTailBend),
+            ("Cỏ (Game of Life)", null, grassSize, 0f),
         ];
 
         float textHeight = g.MeasureString(items[0].Label, Theme.Body).Height;
@@ -282,11 +282,11 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         float centerY = y + textHeight / 2f;
 
         using var grassBrush = new SolidBrush(Theme.GrassCell);
-        foreach ((string label, AgentKind? kind, int width) in items)
+        foreach ((string label, AgentKind? kind, int width, float tailBend) in items)
         {
             if (kind is AgentKind agentKind)
             {
-                CreatureShapes.Draw(g, agentKind, new PointF(x + width / 2f, centerY), width, 0f, 0f);
+                CreatureShapes.Draw(g, agentKind, new PointF(x + width / 2f, centerY), width, 0f, tailBend);
             }
             else
             {

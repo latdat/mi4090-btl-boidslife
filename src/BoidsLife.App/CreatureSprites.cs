@@ -11,10 +11,14 @@ internal sealed class CreatureSprites : IDisposable
     private const int PhaseCount = 3;
     private const int HeadingCount = 72;
     private const float DegreesPerStep = 360f / HeadingCount;
-    private const float MinGrassBladeCellSize = 6f;
+    private const float MinGrassBladeCellSize = 10f;
 
-    private static readonly float[] FishBends = { -0.126f, 0f, 0.126f };
-    private static readonly float[] SharkBends = { -0.144f, 0f, 0.144f };
+    /// <summary>Độ uốn đuôi lớn nhất của mỗi loài, theo đơn vị chiều dài thân.</summary>
+    public const float FishTailBend = 0.126f;
+    public const float SharkTailBend = 0.144f;
+
+    private static readonly float[] FishBends = { -FishTailBend, 0f, FishTailBend };
+    private static readonly float[] SharkBends = { -SharkTailBend, 0f, SharkTailBend };
 
     private readonly Bitmap[,,] _sprites = new Bitmap[KindCount, PhaseCount, HeadingCount];
     private readonly SizeF _cellSize;
@@ -66,7 +70,7 @@ internal sealed class CreatureSprites : IDisposable
         g.DrawImage(sprite, new Rectangle(left, top, sprite.Width, sprite.Height));
     }
 
-    /// <summary>Vẽ một ô cỏ; ô nhỏ hơn 6 px tô đặc, ô lớn chừa khe 1 px và dán thêm lá cỏ.</summary>
+    /// <summary>Vẽ một ô cỏ; ô nhỏ hơn 10 px tô đặc, ô lớn chừa khe 1 px và dán thêm lá cỏ.</summary>
     public void DrawGrassCell(Graphics g, Brush smallBrush, Brush cellBrush, float x, float y)
     {
         if (_grassBlades is null)
