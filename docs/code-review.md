@@ -32,9 +32,13 @@ Bộ phân tích không xét thành viên `public`. Vì vậy có thêm một l�
 | `src/BoidsLife.Core/Solver/SimulationEngine.cs:45` | Quét tên | `ObserverCount` không có nơi đọc | Xóa |
 | `src/BoidsLife.App/Program.cs:5` | Quét tên | Lớp `Program` là điểm vào ứng dụng | Giữ |
 
-## Kết quả sau khi sửa
+## Kết quả sau khi sửa (21/12/2026)
 
 - Lệnh trên: 0 cảnh báo, 0 lỗi.
 - `dotnet build BoidsLife.sln -c Release`: 0 cảnh báo, 0 lỗi.
 - `dotnet test tests/BoidsLife.Tests -c Release`: 59/59 test đạt, gồm test hồi quy so với kết quả chuẩn, nên hành vi mô phỏng không đổi.
 - Lượt quét tên chỉ còn `Program`.
+
+## Kiểm tra lại (22/12/2026)
+
+- Sau các bản sửa ngày 22/12/2026: lệnh phân tích code thừa ở trên báo 0 cảnh báo, 0 lỗi; `dotnet build BoidsLife.sln -c Release` báo 0 cảnh báo, 0 lỗi; `dotnet test tests/BoidsLife.Tests -c Release` đạt 71/71 test (4,1088 s, lưu tại `docs/test-report.txt`).

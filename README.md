@@ -12,7 +12,7 @@ Bài tập lớn MI4090 (Lập trình hướng đối tượng), nhánh C: hệ 
 ```powershell
 dotnet build BoidsLife.sln -c Release
 dotnet run --project src/BoidsLife.App -c Release
-dotnet test tests/BoidsLife.Tests -c Release                  # 59 test
+dotnet test tests/BoidsLife.Tests -c Release                  # 71 test
 dotnet run --project src/BoidsLife.Bench -c Release -- benchmark 50 bench/benchmark.csv
 dotnet run --project src/BoidsLife.Bench -c Release -- run presets/02_typical.json 12000 1000
 ```
@@ -31,6 +31,7 @@ Phím tắt trong Workbench là `Space` Start/Pause, `→` Step và `R` Reset. N
 - Population chart hiển thị chỉ số phân cực Vicsek φ của con mồi còn sống. Con mồi đứng yên không thuộc mẫu số và quần thể không có con mồi chuyển động cho giá trị 0.
 - Workbench giới hạn công việc mô phỏng mỗi frame bằng ngân sách thời gian 10 ms để giữ luồng giao diện phản hồi.
 - SpatialHash cập nhật bucket khi tác tử đổi vị trí trong tick. Test so sánh với BruteForce qua nhiều tick và benchmark mới được chạy lại sau bản sửa.
+- Hộp chọn `AlgorithmBox` cho phép hoán đổi `BruteForce` và `SpatialHash` khi đang chạy qua `World.ApplyParams` (giữ nguyên tick, tác tử và lưới cỏ), kèm hai nhãn thời gian trung bình ms/tick trên tối đa 60 tick gần nhất (`SimulationEngine.AverageStepMilliseconds`). Reset giữ thuật toán đã chọn, nạp preset đổi theo preset, và cả hai thao tác đều xóa hai nhãn đo.
 - FI-04 được bắt bởi `Polarization_IgnoresDeadMovingPrey`.
 
 ## Cấu trúc
@@ -42,7 +43,7 @@ Phím tắt trong Workbench là `Space` Start/Pause, `→` Step và `R` Reset. N
 | `src/BoidsLife.Core/Solver` | `SimulationEngine`, `SimulationController`, `CsvTelemetryLogger`, `HeadlessRunner` |
 | `src/BoidsLife.App` | Windows Forms: `WorkbenchForm`, `CanvasRenderer`, `PopulationChartObserver` |
 | `src/BoidsLife.Bench` | Đo hiệu năng và vẽ vết quần thể bằng dòng lệnh |
-| `tests/BoidsLife.Tests` | NUnit, 59 test |
+| `tests/BoidsLife.Tests` | NUnit, 71 test |
 | `presets/` | Bốn preset JSON |
 | `bench/` | CSV benchmark mới, benchmark v1 và thông tin máy đo |
 | `docs/` | Fault injection, traceability, test report và screenshots |
@@ -61,8 +62,9 @@ Phụ thuộc một chiều là `Model` ← `Config` ← `Solver` ← `App`. Cor
 
 ## Design pattern
 
-- **Strategy**: `ISteeringBehavior` và `INeighborSearch` cho phép thay thế thuật toán.
+- **Strategy**: `ISteeringBehavior` và `INeighborSearch` cho phép thay thế thuật toán (kể cả hoán đổi `BruteForce`/`SpatialHash` khi đang chạy).
 - **Observer**: `SimulationEngine` gửi snapshot tới `CanvasRenderer`, `PopulationChartObserver` và `CsvTelemetryLogger`.
+- **Factory Method**: `AutonomousAgent.Reproduce` ủy quyền tạo tác tử con cho `CreateOffspring`, do `Boid` và `Predator` ghi đè (`NeighborSearchFactory.Create` là Simple Factory chọn chiến lược tìm lân cận).
 
 ## Preset
 
@@ -99,6 +101,6 @@ Thông tin CPU, số lõi logic, hệ điều hành, runtime và thời điểm 
 - [`docs/fault-injection.md`](docs/fault-injection.md) — bốn fault injection và kết quả khôi phục.
 - [`docs/convergence.md`](docs/convergence.md) — kiểm chứng hội tụ bậc một của tích phân Euler nửa ẩn.
 - [`docs/strategy-divergence.md`](docs/strategy-divergence.md) — kiểm chứng độ khác biệt giữa các chiến lược tìm láng giềng.
-- [`docs/test-report.txt`](docs/test-report.txt) — kết quả lệnh test Release thực tế với 59/59 pass.
+- [`docs/test-report.txt`](docs/test-report.txt) — kết quả lệnh test Release thực tế với 71/71 pass (4,1088 s, ngày 22/12/2026).
 - [`docs/uml/`](docs/uml/) — sơ đồ UML nguồn PlantUML và PNG.
 - [`docs/screenshots/`](docs/screenshots/) — ảnh typical, reference và stress được sinh bằng screenshot mode.
