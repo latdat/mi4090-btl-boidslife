@@ -15,7 +15,27 @@ internal sealed class WorkbenchForm : Form
     private readonly PopulationChartObserver _chart;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 16 };
     private readonly List<(string Path, string Name)> _presets = new();
-    private readonly Label _status = new() { Dock = DockStyle.Fill, Font = Theme.Mono, BackColor = Theme.Yellow, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0) };
+    private readonly Label _statusLeft = new()
+    {
+        Dock = DockStyle.Fill,
+        Font = Theme.Mono,
+        ForeColor = Color.Black,
+        BackColor = Theme.Yellow,
+        TextAlign = ContentAlignment.MiddleLeft,
+        Padding = new Padding(8, 0, 0, 0),
+        Margin = Padding.Empty,
+    };
+    private readonly Label _statusRight = new()
+    {
+        Dock = DockStyle.Fill,
+        AutoSize = true,
+        Font = Theme.Mono,
+        ForeColor = Theme.StatusMuted,
+        BackColor = Theme.Yellow,
+        TextAlign = ContentAlignment.MiddleRight,
+        Padding = new Padding(8, 0, 8, 0),
+        Margin = Padding.Empty,
+    };
     private readonly Stopwatch _frameClock = Stopwatch.StartNew();
     private readonly WorkbenchControlPanel _controlPanel;
     private readonly WorkbenchInspector _inspector;
@@ -41,8 +61,8 @@ internal sealed class WorkbenchForm : Form
         _controller.Attach(_chart);
         _controller.Attach(_inspector);
         Text = "Boids & Game of Life Workbench — MI4090";
-        ClientSize = new Size(Px(1280), Px(660));
-        MinimumSize = new Size(Px(1100), Px(690));
+        ClientSize = new Size(Px(1280), Px(630));
+        MinimumSize = new Size(Px(1100), Px(668));
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Theme.Blue;
         KeyPreview = true;
@@ -115,7 +135,7 @@ internal sealed class WorkbenchForm : Form
     }
     private void BuildLayout()
     {
-        Controls.Add(WorkbenchLayout.Build(_controlPanel, _canvas, _chart, _inspector, _exports, _status));
+        Controls.Add(WorkbenchLayout.Build(_controlPanel, _canvas, _chart, _inspector, _exports, _statusLeft, _statusRight));
     }
 
     private void WireEvents()
@@ -158,9 +178,10 @@ internal sealed class WorkbenchForm : Form
         _controlPanel.SetAlgorithmTimes(
             _algorithmTimes.TryGetValue(NeighborSearchKind.BruteForce, out double bruteMs) ? bruteMs : null,
             _algorithmTimes.TryGetValue(NeighborSearchKind.SpatialHash, out double hashMs) ? hashMs : null);
-        _status.Text = string.Create(CultureInfo.InvariantCulture,
-            $" {(_controller.IsRunning ? "ĐANG CHẠY" : "TẠM DỪNG")} | Tick {world.Tick:N0} | t = {world.Time:0.0} s | Seed {world.Params.Seed} | " +
-            $"Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô | {_ticksPerSecond} tick/s{(_controller.IsRunning && _simulationSlow ? " | ĐANG CHẬM" : string.Empty)}");
+        _statusLeft.Text = string.Create(CultureInfo.InvariantCulture,
+            $"{(_controller.IsRunning ? "ĐANG CHẠY" : "TẠM DỪNG")} | t = {world.Time:0.0} s | Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô{(_controller.IsRunning && _simulationSlow ? " | ĐANG CHẬM" : string.Empty)}");
+        _statusRight.Text = string.Create(CultureInfo.InvariantCulture,
+            $"Tick {world.Tick:N0} | Seed {world.Params.Seed} | {_ticksPerSecond} tick/s");
         RefreshInspector();
         _canvas.Invalidate();
         _chart.Invalidate();

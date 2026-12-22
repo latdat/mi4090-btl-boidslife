@@ -9,7 +9,8 @@ internal static class WorkbenchLayout
         PopulationChartObserver chart,
         WorkbenchInspector inspector,
         WorkbenchExportActions exports,
-        Label status)
+        Label statusLeft,
+        Label statusRight)
     {
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(10) };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(290)));
@@ -20,9 +21,29 @@ internal static class WorkbenchLayout
         root.Controls.Add(controlPanel.Root, 0, 0);
         root.Controls.Add(BuildViewport(canvas), 1, 0);
         root.Controls.Add(BuildAnalytics(chart, inspector, exports), 2, 0);
-        root.SetColumnSpan(status, 3);
-        root.Controls.Add(status, 0, 1);
+        Control statusBar = BuildStatusBar(statusLeft, statusRight);
+        root.SetColumnSpan(statusBar, 3);
+        root.Controls.Add(statusBar, 0, 1);
         return root;
+    }
+
+    private static Control BuildStatusBar(Label statusLeft, Label statusRight)
+    {
+        var bar = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Theme.Yellow,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        bar.Controls.Add(statusLeft, 0, 0);
+        bar.Controls.Add(statusRight, 1, 0);
+        return bar;
     }
 
     private static Control BuildViewport(CanvasRenderer canvas)

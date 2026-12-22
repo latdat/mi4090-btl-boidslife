@@ -19,6 +19,7 @@ internal static class Theme
     public static readonly Color GrassBlade = ColorTranslator.FromHtml("#0B7A55");
     public static readonly Color Polarization = ColorTranslator.FromHtml("#0B7A55");
     public static readonly Color VisionRing = ColorTranslator.FromHtml("#7E22CE");
+    public static readonly Color StatusMuted = ColorTranslator.FromHtml("#5A4A12");
 
     public static readonly Font Body = new("Segoe UI", 10f);
     public static readonly Font Bold = new("Segoe UI Semibold", 10f);
@@ -35,7 +36,7 @@ internal static class Theme
             ForeColor = Color.Black,
             Font = Bold,
             FlatStyle = FlatStyle.Flat,
-            Margin = new Padding(3),
+            Margin = new Padding(3, 1, 3, 1),
             Cursor = Cursors.Hand,
             UseVisualStyleBackColor = false,
         };

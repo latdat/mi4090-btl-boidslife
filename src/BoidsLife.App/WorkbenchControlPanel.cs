@@ -13,6 +13,7 @@ internal sealed class WorkbenchControlPanel
     private readonly List<SliderBinding> _sliders = new();
     private readonly Label _bruteForceTimeLabel;
     private readonly Label _spatialHashTimeLabel;
+    private readonly ToolTip _toolTip = new();
     private bool _suppressSliderEvents;
 
     public WorkbenchControlPanel(
@@ -31,6 +32,7 @@ internal sealed class WorkbenchControlPanel
         SpeedBar = new TrackBar { Minimum = 1, Maximum = MaxTicksPerFrame, Value = 1, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0), AccessibleName = "Tốc độ" };
         SpeedLabel = new Label { Dock = DockStyle.Fill, Font = Theme.Bold, TextAlign = ContentAlignment.BottomLeft };
         Root = Build(start, pause, step, reset, showVision, showGrass);
+        Root.Disposed += (_, _) => _toolTip.Dispose();
         SetAlgorithmTimes(null, null);
         WireEvents();
     }
@@ -81,38 +83,51 @@ internal sealed class WorkbenchControlPanel
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
         AddFullRow(table, Theme.CreateHeading("BẢNG ĐIỀU KHIỂN", Theme.Yellow), 34);
-        AddFullRow(table, new Label { Text = "Chọn Preset (1-click)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 22);
+        AddFullRow(table, new Label { Text = "Chọn Preset (1-click)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
         AddFullRow(table, PresetBox, 30);
-        AddFullRow(table, new Label { Text = "Thuật toán láng giềng (TB ms/tick)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 22);
-        AddFullRow(table, AlgorithmBox, 30);
-        AddTimeRow(table, _bruteForceTimeLabel, _spatialHashTimeLabel);
+        AddPairRow(
+            table,
+            CreateButton("▶ START", Theme.Green, "Chạy (Space)", start),
+            CreateButton("❚❚ PAUSE", Theme.Yellow, "Tạm dừng (Space)", pause),
+            34);
+        AddPairRow(
+            table,
+            CreateButton("▶| STEP", Theme.Blue, "Dừng lại rồi chạy đúng một tick (→)", step),
+            CreateButton("↺ RESET", Theme.Pink, "Chạy lại từ tick 0, giữ seed và trọng số đang chỉnh (R).", reset),
+            34);
+        AddFullRow(table, SpeedLabel, 20);
+        AddFullRow(table, SpeedBar, 22);
+
+        // Chừa ô bên phải cho nút bổ sung sau này.
+        AddLeftCellRow(
+            table,
+            new Label { Text = "Trọng số con mồi", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft },
+            24);
 
         AddSlider(table, "Tách đàn", "s", p => p.WeightSeparation, (p, v) => p with { WeightSeparation = v }, "0");
         AddSlider(table, "Đồng hướng", "a", p => p.WeightAlignment, (p, v) => p with { WeightAlignment = v }, "0.00");
         AddSlider(table, "Hướng tâm", "c", p => p.WeightCohesion, (p, v) => p with { WeightCohesion = v }, "0.00");
         AddSlider(table, "Tìm thức ăn", "t", p => p.WeightSeek, (p, v) => p with { WeightSeek = v }, "0");
         AddSlider(table, "Né kẻ săn mồi", "f", p => p.WeightFlee, (p, v) => p with { WeightFlee = v }, "0");
-        AddFullRow(table, SpeedLabel, 20);
-        AddFullRow(table, SpeedBar, 22);
 
-        AddButtonRow(table, CreateButton("▶ START", Theme.Green, start), CreateButton("❚❚ PAUSE", Theme.Yellow, pause));
-        AddButtonRow(table, CreateButton("▶| STEP", Theme.Blue, step), CreateButton("↺ RESET", Theme.Pink, reset));
-
-        var vision = new CheckBox { Text = "Vòng tầm nhìn của cá thể đã chọn", Dock = DockStyle.Fill, Font = Theme.Body, Checked = true };
+        var vision = new CheckBox { Text = "Vòng tầm nhìn", Dock = DockStyle.Fill, Font = Theme.Body, Checked = true, Margin = new Padding(3, 0, 3, 0) };
         vision.CheckedChanged += (_, _) => showVision(vision.Checked);
-        var grass = new CheckBox { Text = "Hiện lưới cỏ (Game of Life)", Dock = DockStyle.Fill, Font = Theme.Body, Checked = true };
+        var grass = new CheckBox { Text = "Hiện cỏ", Dock = DockStyle.Fill, Font = Theme.Body, Checked = true, Margin = new Padding(3, 0, 3, 0) };
         grass.CheckedChanged += (_, _) => showGrass(grass.Checked);
-        AddFullRow(table, vision, 28);
-        AddFullRow(table, grass, 28);
-        AddFullRow(table, new Label { Text = "Space: Start/Pause · →: Step · R: Reset", Dock = DockStyle.Fill, Font = Theme.Body }, 24);
+        AddPairRow(table, vision, grass, 26);
+
+        AddFullRow(table, new Label { Text = "Thuật toán láng giềng (TB ms/tick)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
+        AddFullRow(table, AlgorithmBox, 30);
+        AddPairRow(table, _bruteForceTimeLabel, _spatialHashTimeLabel, 18);
 
         panel.Controls.Add(table);
         return panel;
     }
 
-    private static Button CreateButton(string text, Color color, Action action)
+    private Button CreateButton(string text, Color color, string tooltip, Action action)
     {
         Button button = Theme.CreateButton(text, color);
+        _toolTip.SetToolTip(button, tooltip);
         button.Click += (_, _) => action();
         return button;
     }
@@ -163,23 +178,25 @@ internal sealed class WorkbenchControlPanel
 
     private static void AddFullRow(TableLayoutPanel table, Control control, int height)
     {
+        int row = table.RowStyles.Count;
         table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(height)));
         table.SetColumnSpan(control, Math.Max(1, table.ColumnCount));
-        table.Controls.Add(control);
+        table.Controls.Add(control, 0, row);
     }
 
-    private static void AddTimeRow(TableLayoutPanel table, Label left, Label right)
+    private static void AddLeftCellRow(TableLayoutPanel table, Control control, int height)
     {
-        table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(22)));
-        table.Controls.Add(left);
-        table.Controls.Add(right);
+        int row = table.RowStyles.Count;
+        table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(height)));
+        table.Controls.Add(control, 0, row);
     }
 
-    private static void AddButtonRow(TableLayoutPanel table, Button left, Button right)
+    private static void AddPairRow(TableLayoutPanel table, Control left, Control right, int height)
     {
-        table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(34)));
-        table.Controls.Add(left);
-        table.Controls.Add(right);
+        int row = table.RowStyles.Count;
+        table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(height)));
+        table.Controls.Add(left, 0, row);
+        table.Controls.Add(right, 1, row);
     }
 
     internal sealed record SliderBinding(
