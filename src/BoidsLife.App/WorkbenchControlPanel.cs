@@ -15,7 +15,7 @@ internal sealed class WorkbenchControlPanel
     {
         Font = Theme.Small,
         ForeColor = Color.Black,
-        Dock = DockStyle.Fill,
+        Anchor = Theme.FillCell,
         AutoEllipsis = true,
         TextAlign = ContentAlignment.TopLeft,
         Margin = new Padding(3, 0, 3, 0),
@@ -56,7 +56,7 @@ internal sealed class WorkbenchControlPanel
         _spatialHashTimeLabel = CreateTimeLabel(ContentAlignment.MiddleRight);
         SpeedBar = new TrackBar { Minimum = 1, Maximum = MaxTicksPerFrame, Value = 1, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0), AccessibleName = "Tốc độ" };
         _toolTip.SetToolTip(SpeedBar, "Số tick tính trong mỗi khung hình, từ 1 đến 10.");
-        SpeedLabel = new Label { Dock = DockStyle.Fill, Font = Theme.Bold, TextAlign = ContentAlignment.MiddleLeft };
+        SpeedLabel = new Label { Anchor = Theme.FillCell, Font = Theme.Bold, TextAlign = ContentAlignment.MiddleLeft };
         _startButton = CreateButton("▶ START", Theme.Green, "Chạy (Space)", start);
         _pauseButton = CreateButton("❚❚ PAUSE", Theme.Yellow, "Tạm dừng (Space)", pause);
         Root = Build(step, reset, resetWeights, showVision, showGrass);
@@ -265,7 +265,7 @@ internal sealed class WorkbenchControlPanel
 
     private static Label CreateTimeLabel(ContentAlignment textAlign) => new()
     {
-        Dock = DockStyle.Fill,
+        Anchor = Theme.FillCell,
         Font = Theme.Small,
         TextAlign = textAlign,
         Margin = Padding.Empty,

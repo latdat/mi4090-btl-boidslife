@@ -18,7 +18,7 @@ internal sealed class WorkbenchForm : Form
     private readonly List<(string Path, string Name)> _presets = new();
     private readonly Label _statusLeft = new()
     {
-        Dock = DockStyle.Fill,
+        Anchor = Theme.FillCell,
         Font = Theme.Mono,
         ForeColor = Color.Black,
         BackColor = Theme.Yellow,
@@ -28,8 +28,7 @@ internal sealed class WorkbenchForm : Form
     };
     private readonly Label _statusRight = new()
     {
-        Dock = DockStyle.Fill,
-        AutoSize = true,
+        Anchor = Theme.FillCell,
         Font = Theme.Mono,
         ForeColor = Theme.StatusMuted,
         BackColor = Theme.Yellow,

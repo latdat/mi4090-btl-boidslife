@@ -58,7 +58,7 @@ internal static class WorkbenchLayout
             Padding = Padding.Empty,
         };
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(220)));
         bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         bar.Controls.Add(statusLeft, 0, 0);
         bar.Controls.Add(statusRight, 1, 0);

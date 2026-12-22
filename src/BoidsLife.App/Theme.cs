@@ -28,6 +28,12 @@ internal static class Theme
     public static readonly Font Heading = new("Segoe UI Black", 14f);
     public static readonly Font Mono = new("Consolas", 10f, FontStyle.Bold);
 
+    /// <summary>
+    /// Lấp đầy một ô TableLayoutPanel; dùng thay Dock.Fill cho nhãn đổi chữ liên tục. Với Dock.Fill, mỗi lần đổi chữ
+    /// Label tự về cỡ mặc định 100 × 23 rồi mới được giãn lại, lúc tải nặng nhìn thấy chữ bị cắt.
+    /// </summary>
+    public const AnchorStyles FillCell = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom;
+
     public static Button CreateButton(string text, Color background)
     {
         var button = new Button
