@@ -42,10 +42,10 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         BackColor = Theme.OffWhite;
     }
 
-    /// <summary>Ghi nhận mẫu mô phỏng theo chu kỳ và đặt lại lịch sử khi tick lùi.</summary>
+    /// <summary>Ghi nhận mẫu mô phỏng theo chu kỳ và đặt lại lịch sử khi tick không tăng.</summary>
     public void OnSimulationTick(SimSnapshot snapshot)
     {
-        if (snapshot.Tick < _lastTick)
+        if (snapshot.Tick <= _lastTick)
         {
             _history.Clear();
         }
