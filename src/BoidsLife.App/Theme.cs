@@ -53,8 +53,7 @@ internal static class Theme
         AutoSize = false,
         BackColor = background,
         Font = Heading,
-        TextAlign = ContentAlignment.MiddleLeft,
-        Padding = new Padding(8, 0, 0, 0),
+        TextAlign = ContentAlignment.MiddleCenter,
         Margin = new Padding(0, 0, 0, 6),
     };
 }
