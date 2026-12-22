@@ -8,7 +8,7 @@ internal sealed class WorkbenchControlPanel
 {
     private const int SliderNeutral = 50;
     private const int MaxTicksPerFrame = 10;
-    private static readonly Font ResetWeightsFont = new("Segoe UI Semibold", 8.5f);
+    private static readonly Font CompactFont = new("Segoe UI Semibold", 8.5f);
 
     private readonly List<SliderBinding> _sliders = new();
     private readonly Label _descriptionLabel = new()
@@ -182,8 +182,7 @@ internal sealed class WorkbenchControlPanel
             Theme.OffWhite,
             "Chọn seed ngẫu nhiên rồi chạy lại từ tick 0.",
             () => SeedChosen?.Invoke(Random.Shared.Next(10000)));
-        randomSeedButton.Font = ResetWeightsFont;
-        randomSeedButton.FlatAppearance.BorderSize = 2;
+        MakeCompact(randomSeedButton);
         seedRow.Controls.Add(new Label { Text = "Seed", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
         seedRow.Controls.Add(_seedBox, 1, 0);
         seedRow.Controls.Add(randomSeedButton, 2, 0);
@@ -214,9 +213,7 @@ internal sealed class WorkbenchControlPanel
             Theme.OffWhite,
             "Đưa năm trọng số về giá trị của kịch bản, giữ nguyên tick và thuật toán.",
             resetWeights);
-        // Viền mảnh và chữ nhỏ hơn để không cắt dấu trong hàng 28 px.
-        resetWeightsButton.Font = ResetWeightsFont;
-        resetWeightsButton.FlatAppearance.BorderSize = 2;
+        MakeCompact(resetWeightsButton);
         var weightsLabel = new Label { Text = "Trọng số con mồi", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
         _toolTip.SetToolTip(weightsLabel, "Các trọng số có đơn vị khác nhau, nên không so độ lớn giữa chúng; mỗi thanh đi từ 0 đến 2 lần giá trị của kịch bản.");
         AddPairRow(
@@ -256,6 +253,14 @@ internal sealed class WorkbenchControlPanel
         _toolTip.SetToolTip(button, tooltip);
         button.Click += (_, _) => action();
         return button;
+    }
+
+    /// <summary>Nút phụ: viền mảnh, chữ nhỏ và không có lề dọc để không cắt chân chữ trong hàng thấp.</summary>
+    private static void MakeCompact(Button button)
+    {
+        button.Font = CompactFont;
+        button.FlatAppearance.BorderSize = 2;
+        button.Margin = new Padding(3, 0, 3, 0);
     }
 
     private static Label CreateTimeLabel(ContentAlignment textAlign) => new()
