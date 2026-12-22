@@ -98,7 +98,7 @@ internal sealed class WorkbenchControlPanel
         AddButtonRow(table, CreateButton("▶ START", Theme.Green, start), CreateButton("❚❚ PAUSE", Theme.Yellow, pause));
         AddButtonRow(table, CreateButton("▶| STEP", Theme.Blue, step), CreateButton("↺ RESET", Theme.Pink, reset));
 
-        var vision = new CheckBox { Text = "Vòng tầm nhìn của cá thể đã chọn", Dock = DockStyle.Fill, Font = Theme.Body };
+        var vision = new CheckBox { Text = "Vòng tầm nhìn của cá thể đã chọn", Dock = DockStyle.Fill, Font = Theme.Body, Checked = true };
         vision.CheckedChanged += (_, _) => showVision(vision.Checked);
         var grass = new CheckBox { Text = "Hiện lưới cỏ (Game of Life)", Dock = DockStyle.Fill, Font = Theme.Body, Checked = true };
         grass.CheckedChanged += (_, _) => showGrass(grass.Checked);

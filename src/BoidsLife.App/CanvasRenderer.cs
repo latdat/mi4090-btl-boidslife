@@ -10,6 +10,9 @@ namespace BoidsLife.App;
 internal sealed class CanvasRenderer : Control, ISimulationObserver
 {
     private const float GridSpacingWorld = 100f;
+    private const int PickRadiusLogicalPixels = 14;
+    // Tối thiểu bằng nửa thân cá mập (dài 40 đơn vị thế giới) để bấm trúng đầu/đuôi vẫn chọn được.
+    private const double MinPickRadiusWorld = 20;
 
     private int ViewMargin => LogicalToDeviceUnits(40);
 
@@ -28,12 +31,14 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
     }
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-    public bool ShowVisionRing { get; set; }
+    public bool ShowVisionRing { get; set; } = true;
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool ShowGrass { get; set; } = true;
 
-    public event Action<Vector2D>? WorldClicked;
+    public event Action<Vector2D, double>? WorldClicked;
+
+    public event Action? OutsideClicked;
 
     public void SelectAgent(int? id, double visionRadius)
     {
@@ -46,13 +51,23 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (_latest is null)
+        Focus();
+        if (e.Button != MouseButtons.Left || _latest is null)
         {
             return;
         }
 
         (float scale, PointF origin) = ComputeLayout(_latest);
-        WorldClicked?.Invoke(new Vector2D((e.X - origin.X) / scale, (e.Y - origin.Y) / scale));
+        var worldRect = new RectangleF(origin.X, origin.Y, scale * (float)_latest.WorldWidth, scale * (float)_latest.WorldHeight);
+        if (!worldRect.Contains(e.X, e.Y))
+        {
+            OutsideClicked?.Invoke();
+            return;
+        }
+
+        var position = new Vector2D((e.X - origin.X) / scale, (e.Y - origin.Y) / scale);
+        double pickRadius = Math.Max(LogicalToDeviceUnits(PickRadiusLogicalPixels) / scale, MinPickRadiusWorld);
+        WorldClicked?.Invoke(position, pickRadius);
     }
 
     protected override void OnPaint(PaintEventArgs e)

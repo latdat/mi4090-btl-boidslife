@@ -26,7 +26,6 @@ internal sealed class WorkbenchForm : Form
     private int _requestedTicksInSecond;
     private int _ticksPerSecond;
     private bool _simulationSlow;
-    private int? _selectedId;
     public WorkbenchForm(AppConfig config, string baseDirectory, string? initialPresetFile)
     {
         _config = config;
@@ -37,8 +36,10 @@ internal sealed class WorkbenchForm : Form
         _controller = new SimulationController(ConfigLoader.LoadScenario(initialPath), _config.SampleEveryTicks);
         _presetParams = _controller.Scenario.Params;
         _chart = new PopulationChartObserver(config.SampleEveryTicks);
+        _inspector = new WorkbenchInspector();
         _controller.Attach(_canvas);
         _controller.Attach(_chart);
+        _controller.Attach(_inspector);
         Text = "Boids & Game of Life Workbench — MI4090";
         ClientSize = new Size(Px(1280), Px(660));
         MinimumSize = new Size(Px(1100), Px(690));
@@ -53,7 +54,6 @@ internal sealed class WorkbenchForm : Form
             ResetSimulation,
             value => _canvas.ShowVisionRing = value,
             value => _canvas.ShowGrass = value);
-        _inspector = new WorkbenchInspector();
         _exports = new WorkbenchExportActions(this, _controller, _canvas, ExportDirectory);
         BuildLayout();
         WireEvents();
@@ -78,7 +78,7 @@ internal sealed class WorkbenchForm : Form
             AutonomousAgent? agent = _controller.World.Agents.FirstOrDefault(a => a.Kind == selectKind.Value);
             if (agent is not null)
             {
-                SelectAgent(agent.Id);
+                _inspector.Select(_controller.InspectAgent(agent.Id));
             }
         }
 
@@ -105,6 +105,10 @@ internal sealed class WorkbenchForm : Form
             case Keys.R:
                 ResetSimulation();
                 return true;
+            case Keys.Escape:
+                ClearSelection();
+                // Trả về xử lý mặc định để phím Esc đồng thời đóng danh sách thả xuống đang mở.
+                return base.ProcessCmdKey(ref msg, keyData);
             default:
                 return base.ProcessCmdKey(ref msg, keyData);
         }
@@ -120,7 +124,8 @@ internal sealed class WorkbenchForm : Form
         _controlPanel.PresetSelected += OnPresetSelected;
         _controlPanel.AlgorithmSelected += OnAlgorithmSelected;
         _controlPanel.SliderChanged += OnSliderChanged;
-        _canvas.WorldClicked += position => SelectAtPosition(position);
+        _canvas.WorldClicked += SelectAtPosition;
+        _canvas.OutsideClicked += ClearSelection;
     }
 
     private void OnFrame()
@@ -163,21 +168,20 @@ internal sealed class WorkbenchForm : Form
 
     private void RefreshInspector()
     {
-        AgentInfo? info = _selectedId.HasValue ? _controller.InspectAgent(_selectedId.Value) : null;
-        if (info is null)
-        {
-            _selectedId = null;
-        }
-
+        AgentInfo? info = _inspector.SelectedId.HasValue ? _controller.InspectAgent(_inspector.SelectedId.Value) : null;
         _inspector.Refresh(info, _canvas, _controller.World.Params);
     }
-    private void SelectAtPosition(Vector2D position)
+    private void SelectAtPosition(Vector2D position, double pickRadius)
     {
-        AgentInfo? info = _controller.SelectAgentAt(position);
-        SelectAgent(info?.Id);
+        AgentInfo? info = _controller.SelectAgentAt(position, pickRadius);
+        _inspector.Select(info);
         RefreshAll();
     }
-    private void SelectAgent(int? id) => _selectedId = id;
+    private void ClearSelection()
+    {
+        _inspector.Select(null);
+        RefreshAll();
+    }
     private void OnPresetSelected()
     {
         if (_controlPanel.PresetBox.SelectedIndex < 0)
@@ -187,9 +191,10 @@ internal sealed class WorkbenchForm : Form
 
         RunGuarded(() =>
         {
+            // Bỏ chọn trước khi dựng lại thế giới để ảnh chụp ban đầu không báo chết nhầm.
+            _inspector.Select(null);
             _controller.LoadPreset(_presets[_controlPanel.PresetBox.SelectedIndex].Path);
             _presetParams = _controller.Scenario.Params;
-            _selectedId = null;
             _algorithmTimes.Clear();
             _controlPanel.SetAlgorithm(_controller.Scenario.Params);
             _controlPanel.ResetSliders(_controller.Scenario.Params);
@@ -205,6 +210,7 @@ internal sealed class WorkbenchForm : Form
     {
         RunGuarded(() =>
         {
+            _inspector.Select(null);
             _controller.ResetSimulation();
             _algorithmTimes.Clear();
         });
