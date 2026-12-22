@@ -17,11 +17,12 @@ public sealed record AgentInfo(
 /// <summary>
 /// Bộ điều khiển mô phỏng, không phụ thuộc giao diện. Mỗi Use Case điều khiển tương ứng một phương thức:
 /// UC-01 LoadPreset, UC-02 UpdateParams, UC-03 Play/Pause/StepTick, UC-04 ResetSimulation,
-/// UC-05 SelectAgentAt, UC-06 ExportCsv (xuất PNG do tầng View đảm nhiệm).
+/// UC-05 SelectAgentAt, UC-06 ExportCsv (xuất PNG do tầng View đảm nhiệm), UC-08 PlacePrey/PlacePredator/PlantGrass.
 /// </summary>
 public sealed class SimulationController
 {
     private const double DefaultPickRadius = 18;
+    private const double GoldenAngle = 2.399963;
     private static readonly TimeSpan FrameWorkBudget = TimeSpan.FromMilliseconds(10);
 
     private readonly List<ISimulationObserver> _observers = new();
@@ -29,6 +30,7 @@ public sealed class SimulationController
     private readonly SimulationWorkBudget _frameBudget = new(FrameWorkBudget);
     private Scenario _scenario;
     private SimulationEngine _engine;
+    private int _placementIndex;
 
     public SimulationController(Scenario scenario, int sampleEveryTicks = 5)
     {
@@ -144,6 +146,53 @@ public sealed class SimulationController
     /// <summary>UC-06: xuất số liệu quần thể ra CSV.</summary>
     public void ExportCsv(string path) => _telemetry.WriteTo(path);
 
+    /// <summary>UC-08: thả thêm một con mồi tại vị trí chỉ định và cập nhật ngay chỉ mục lân cận.</summary>
+    public AutonomousAgent PlacePrey(Vector2D position)
+    {
+        EnsureCapacity();
+        // Dùng góc vàng theo bộ đếm thay vì World.Random để không làm lệch chuỗi ngẫu nhiên đang chạy.
+        AutonomousAgent agent = World.AddPrey(position, NextPlacementVelocity(World.Params.PreyMaxSpeed));
+        World.RefreshIndex();
+        return agent;
+    }
+
+    /// <summary>UC-08: thả thêm một kẻ săn mồi tại vị trí chỉ định và cập nhật ngay chỉ mục lân cận.</summary>
+    public AutonomousAgent PlacePredator(Vector2D position)
+    {
+        EnsureCapacity();
+        // Dùng góc vàng theo bộ đếm thay vì World.Random để không làm lệch chuỗi ngẫu nhiên đang chạy.
+        AutonomousAgent agent = World.AddPredator(position, NextPlacementVelocity(World.Params.PredatorMaxSpeed));
+        World.RefreshIndex();
+        return agent;
+    }
+
+    /// <summary>UC-08: trồng cụm cỏ 2x2 (block) tại ô lưới chứa vị trí chỉ định.</summary>
+    public void PlantGrass(Vector2D position)
+    {
+        (int column, int row) = World.Grid.CellIndexAt(position);
+        WorldFactory.PlaceBlock(World.Grid, column, row);
+    }
+
+    /// <summary>
+    /// UC-08: tạo ảnh chụp trạng thái hiện tại để View vẽ lại sau khi thả cá hoặc trồng cỏ mà không thông báo observer
+    /// (tránh biểu đồ xóa lịch sử và CSV ghi trùng dòng cho cùng một tick).
+    /// </summary>
+    public SimSnapshot BuildSnapshot() => _engine.BuildSnapshot();
+
+    private void EnsureCapacity()
+    {
+        if (World.Agents.Count >= World.Params.MaxAgents)
+        {
+            throw new InvalidParameterException(nameof(SimParams.MaxAgents), $"bể đã đủ {World.Params.MaxAgents} cá thể, không thả thêm được.");
+        }
+    }
+
+    private Vector2D NextPlacementVelocity(double maxSpeed)
+    {
+        double angle = _placementIndex++ * GoldenAngle;
+        return new Vector2D(Math.Cos(angle), Math.Sin(angle)) * (maxSpeed * 0.5);
+    }
+
     private static AgentInfo Describe(AutonomousAgent agent) => new(
         agent.Id, agent.Kind, agent.Position, agent.Velocity.Length, agent.Energy,
         agent.Genes.MaxSpeed, agent.Genes.VisionRadius, agent.Genes.Weights);
@@ -162,6 +211,7 @@ public sealed class SimulationController
 
     private void Rebuild()
     {
+        _placementIndex = 0;
         _telemetry.Clear();
         _engine = CreateEngine(_scenario);
         SimSnapshot initial = _engine.BuildSnapshot();

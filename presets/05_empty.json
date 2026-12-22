@@ -1,0 +1,10 @@
+{
+  "Name": "05 Bể trống",
+  "Description": "Bể chưa có gì; chọn công cụ rồi nhấp vào khung để thả cá và trồng cỏ.",
+  "PreyCount": 0,
+  "PredatorCount": 0,
+  "LifePattern": "Empty",
+  "Params": {
+    "GrassSeedPerStep": 0
+  }
+}
