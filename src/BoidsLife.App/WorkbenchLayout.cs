@@ -13,11 +13,22 @@ internal static class WorkbenchLayout
         Label statusRight)
     {
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(10) };
+        // Tính sẵn một lần để tránh tạo Control tạm trong AppUiScale.Pixels mỗi lần đổi kích thước.
+        int minRightWidth = AppUiScale.Pixels(340);
+        var rightColumn = new ColumnStyle(SizeType.Absolute, minRightWidth);
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(290)));
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(340)));
+        root.ColumnStyles.Add(rightColumn);
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(34)));
+        root.SizeChanged += (_, _) =>
+        {
+            int width = Math.Max(minRightWidth, root.Width * 26 / 100);
+            if (rightColumn.Width != width)
+            {
+                rightColumn.Width = width;
+            }
+        };
         root.Controls.Add(controlPanel.Root, 0, 0);
         root.Controls.Add(BuildViewport(canvas), 1, 0);
         root.Controls.Add(BuildAnalytics(chart, inspector, exports), 2, 0);

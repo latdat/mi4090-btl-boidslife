@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
+using System.Globalization;
 using BoidsLife.Core.Model;
 using BoidsLife.Core.Solver;
 
@@ -10,11 +11,10 @@ namespace BoidsLife.App;
 internal sealed class CanvasRenderer : Control, ISimulationObserver
 {
     private const float GridSpacingWorld = 100f;
+    private const int AxisLabelStepWorld = 200;
     private const int PickRadiusLogicalPixels = 14;
     // Tối thiểu bằng nửa thân cá mập (dài 40 đơn vị thế giới) để bấm trúng đầu/đuôi vẫn chọn được.
     private const double MinPickRadiusWorld = 20;
-
-    private int ViewMargin => LogicalToDeviceUnits(40);
 
     private SimSnapshot? _latest;
     private int? _selectedId;
@@ -165,12 +165,36 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
 
     private (float Scale, PointF Origin) ComputeLayout(SimSnapshot snapshot)
     {
-        float availableWidth = Width - 2 * ViewMargin;
-        float availableHeight = Height - 2 * ViewMargin;
+        Padding margins = ComputeMargins(snapshot);
+        float availableWidth = Width - margins.Horizontal;
+        float availableHeight = Height - margins.Vertical;
         float scale = Math.Max(0.05f, Math.Min(availableWidth / (float)snapshot.WorldWidth, availableHeight / (float)snapshot.WorldHeight));
-        float originX = (Width - scale * (float)snapshot.WorldWidth) / 2;
-        float originY = (Height - scale * (float)snapshot.WorldHeight) / 2;
+        float originX = margins.Left + (availableWidth - scale * (float)snapshot.WorldWidth) / 2f;
+        float originY = margins.Top + (availableHeight - scale * (float)snapshot.WorldHeight) / 2f;
         return (scale, new PointF(originX, originY));
+    }
+
+    // Gom toàn bộ lề về một chỗ để vùng vẽ, nhãn trục, chú giải và phép chọn dùng chung một bố cục.
+    private Padding ComputeMargins(SimSnapshot snapshot)
+    {
+        int widestY = 0;
+        for (int y = 0; y <= snapshot.WorldHeight; y += AxisLabelStepWorld)
+        {
+            int width = TextRenderer.MeasureText(y.ToString(CultureInfo.InvariantCulture), Theme.Mono).Width;
+            if (width > widestY)
+            {
+                widestY = width;
+            }
+        }
+
+        int lastX = (int)(Math.Max(0, snapshot.WorldWidth) / AxisLabelStepWorld) * AxisLabelStepWorld;
+        int lastXWidth = TextRenderer.MeasureText(lastX.ToString(CultureInfo.InvariantCulture), Theme.Mono).Width;
+
+        int left = widestY + LogicalToDeviceUnits(8);
+        int top = 2 * Theme.Mono.Height + LogicalToDeviceUnits(6);
+        int right = (lastXWidth + 1) / 2 + LogicalToDeviceUnits(4);
+        int bottom = Theme.Body.Height + LogicalToDeviceUnits(12);
+        return new Padding(left, top, right, bottom);
     }
 
     private static void DrawGrass(Graphics g, SimSnapshot snapshot, CreatureSprites sprites, float scale, PointF origin)
@@ -247,18 +271,42 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
 
     private void DrawAxisLabels(Graphics g, SimSnapshot snapshot, float scale, PointF origin)
     {
-        for (float x = 200; x <= snapshot.WorldWidth; x += 200)
+        int lineHeight = Theme.Mono.Height;
+        int topGap = LogicalToDeviceUnits(6);
+        int numberToFrame = LogicalToDeviceUnits(4);
+        int yNumberToFrame = LogicalToDeviceUnits(5);
+        float nameLineY = origin.Y - topGap - 2 * lineHeight;
+        float numberLineY = origin.Y - numberToFrame - lineHeight;
+        float worldWidthPx = (float)snapshot.WorldWidth * scale;
+
+        // Dùng GenericTypographic để bỏ lề đệm ẩn của GDI+, giúp nhãn căn tâm/căn phải đúng mép nét chữ.
+        using StringFormat format = StringFormat.GenericTypographic;
+        for (int x = 0; x <= snapshot.WorldWidth; x += AxisLabelStepWorld)
         {
-            g.DrawString(x.ToString("0"), Theme.Mono, Brushes.Black, origin.X + x * scale - 10, origin.Y - Theme.Mono.Height - 6);
+            string label = x.ToString(CultureInfo.InvariantCulture);
+            SizeF size = g.MeasureString(label, Theme.Mono, PointF.Empty, format);
+            float labelX = origin.X + x * scale - size.Width / 2f;
+            g.DrawString(label, Theme.Mono, Brushes.Black, labelX, numberLineY, format);
         }
 
-        for (float y = 200; y <= snapshot.WorldHeight; y += 200)
+        for (int y = 0; y <= snapshot.WorldHeight; y += AxisLabelStepWorld)
         {
-            g.DrawString(y.ToString("0"), Theme.Mono, Brushes.Black, 2, origin.Y + y * scale - 8);
+            string label = y.ToString(CultureInfo.InvariantCulture);
+            SizeF size = g.MeasureString(label, Theme.Mono, PointF.Empty, format);
+            float labelX = origin.X - yNumberToFrame - size.Width;
+            float labelY = origin.Y + y * scale - size.Height / 2f;
+            g.DrawString(label, Theme.Mono, Brushes.Black, labelX, labelY, format);
         }
 
-        g.DrawString("x (px)", Theme.Mono, Brushes.Black, origin.X + (float)snapshot.WorldWidth * scale - 52, origin.Y + (float)snapshot.WorldHeight * scale + 6);
-        g.DrawString("y (px)", Theme.Mono, Brushes.Black, 2, origin.Y - 6 - Theme.Mono.Height);
+        const string xName = "x (px)";
+        SizeF xNameSize = g.MeasureString(xName, Theme.Mono, PointF.Empty, format);
+        float xNameX = origin.X + (worldWidthPx - xNameSize.Width) / 2f;
+        g.DrawString(xName, Theme.Mono, Brushes.Black, xNameX, nameLineY, format);
+
+        const string yName = "y (px)";
+        SizeF yNameSize = g.MeasureString(yName, Theme.Mono, PointF.Empty, format);
+        float yNameX = Math.Max(2f, origin.X - yNameSize.Width);
+        g.DrawString(yName, Theme.Mono, Brushes.Black, yNameX, nameLineY, format);
     }
 
     private void DrawLegend(Graphics g)
@@ -278,7 +326,7 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
 
         float textHeight = g.MeasureString(items[0].Label, Theme.Body).Height;
         float x = LogicalToDeviceUnits(8);
-        float y = Height - textHeight - LogicalToDeviceUnits(10);
+        float y = Height - textHeight - LogicalToDeviceUnits(6);
         float centerY = y + textHeight / 2f;
 
         using var grassBrush = new SolidBrush(Theme.GrassCell);
