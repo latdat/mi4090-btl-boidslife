@@ -25,7 +25,7 @@ internal static class Theme
     public static readonly Font Small = new("Segoe UI", 8.5f);
     public static readonly Font Body = new("Segoe UI", 10f);
     public static readonly Font Bold = new("Segoe UI Semibold", 10f);
-    public static readonly Font Heading = new("Segoe UI Black", 11f);
+    public static readonly Font Heading = new("Segoe UI Black", 14f);
     public static readonly Font Mono = new("Consolas", 10f, FontStyle.Bold);
 
     public static Button CreateButton(string text, Color background)
