@@ -88,6 +88,7 @@ skinparam ranksep 6
     + {static} Blue : Color
     + {static} Green : Color
     + {static} Yellow : Color
+    + {static} Purple : Color
     + {static} Cream : Color
     + {static} OffWhite : Color
     + {static} PreyColor : Color

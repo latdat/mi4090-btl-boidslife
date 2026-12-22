@@ -7,6 +7,7 @@ internal static class Theme
     public static readonly Color Blue = ColorTranslator.FromHtml("#C0F7FE");
     public static readonly Color Green = ColorTranslator.FromHtml("#99E885");
     public static readonly Color Yellow = ColorTranslator.FromHtml("#F7CB46");
+    public static readonly Color Purple = ColorTranslator.FromHtml("#C4B5FD");
     public static readonly Color Cream = ColorTranslator.FromHtml("#FFDC8B");
     public static readonly Color OffWhite = ColorTranslator.FromHtml("#FFFDF5");
     public static readonly Color PreyColor = ColorTranslator.FromHtml("#0B6FB8");
