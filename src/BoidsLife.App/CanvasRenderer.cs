@@ -17,7 +17,8 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
     private int? _selectedId;
     private double _selectedVision;
     private Bitmap? _background;
-    private (Size Size, int Dpi, double WorldWidth, double WorldHeight) _backgroundKey;
+    private CreatureSprites? _sprites;
+    private (Size Size, int Dpi, double WorldWidth, double WorldHeight, int GridColumns, int GridRows) _cacheKey;
 
     public CanvasRenderer()
     {
@@ -71,34 +72,33 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
 
         SimSnapshot snapshot = _latest;
         (float scale, PointF origin) = ComputeLayout(snapshot);
-        Bitmap background = EnsureBackground(snapshot, scale, origin);
+        (Bitmap background, CreatureSprites sprites) = EnsureCache(snapshot, scale, origin);
 
         // Dùng đích pixel nguyên và SourceCopy để tránh co giãn theo DPI và hòa trộn dư thừa.
         g.CompositingMode = CompositingMode.SourceCopy;
         g.DrawImage(background, new Rectangle(0, 0, background.Width, background.Height));
         g.CompositingMode = CompositingMode.SourceOver;
 
-        g.TranslateTransform(origin.X, origin.Y);
-        g.ScaleTransform(scale, scale);
+        var worldRect = new RectangleF(origin.X, origin.Y, scale * (float)snapshot.WorldWidth, scale * (float)snapshot.WorldHeight);
+        g.SetClip(worldRect);
 
         g.SmoothingMode = SmoothingMode.None;
         if (ShowGrass)
         {
-            DrawGrass(g, snapshot);
+            DrawGrass(g, snapshot, sprites, scale, origin);
         }
 
+        g.TranslateTransform(origin.X, origin.Y);
+        g.ScaleTransform(scale, scale);
         DrawCoordinateGrid(g, snapshot, scale);
-
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        DrawAgents(g, snapshot, scale);
-
-        g.SmoothingMode = SmoothingMode.None;
-        using (var border = new Pen(Color.Black, 3f / scale))
-        {
-            g.DrawRectangle(border, 0, 0, (float)snapshot.WorldWidth, (float)snapshot.WorldHeight);
-        }
-
         g.ResetTransform();
+
+        DrawAgents(g, snapshot, sprites, scale, origin);
+
+        g.ResetClip();
+        g.SmoothingMode = SmoothingMode.None;
+        using var border = new Pen(Color.Black, 3f);
+        g.DrawRectangle(border, worldRect.X, worldRect.Y, worldRect.Width, worldRect.Height);
     }
 
     protected override void Dispose(bool disposing)
@@ -106,35 +106,46 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         if (disposing)
         {
             _background?.Dispose();
+            _sprites?.Dispose();
         }
 
         base.Dispose(disposing);
     }
 
-    private Bitmap EnsureBackground(SimSnapshot snapshot, float scale, PointF origin)
+    private (Bitmap Background, CreatureSprites Sprites) EnsureCache(SimSnapshot snapshot, float scale, PointF origin)
     {
-        var key = (Size, Dpi: DeviceDpi, snapshot.WorldWidth, snapshot.WorldHeight);
-        if (_background is not null && _backgroundKey == key)
+        var key = (Size, Dpi: DeviceDpi, snapshot.WorldWidth, snapshot.WorldHeight, snapshot.GridColumns, snapshot.GridRows);
+        if (_background is not null && _sprites is not null && _cacheKey == key)
         {
-            return _background;
+            return (_background, _sprites);
         }
 
         _background?.Dispose();
+        _sprites?.Dispose();
+
         var bitmap = new Bitmap(key.Size.Width, key.Size.Height, PixelFormat.Format32bppPArgb);
 
         // Khớp DPI của bitmap với màn hình hiện tại để cỡ chữ điểm (pt) giữ đúng tỉ lệ.
         bitmap.SetResolution(key.Dpi, key.Dpi);
-        using var g = Graphics.FromImage(bitmap);
-        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-        g.Clear(Theme.OffWhite);
-        using var waterBrush = new SolidBrush(Theme.Water);
-        g.FillRectangle(waterBrush, origin.X, origin.Y, scale * (float)snapshot.WorldWidth, scale * (float)snapshot.WorldHeight);
-        DrawAxisLabels(g, snapshot, scale, origin);
-        DrawLegend(g);
+        using (var g = Graphics.FromImage(bitmap))
+        {
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            g.Clear(Theme.OffWhite);
+            using var waterBrush = new SolidBrush(Theme.Water);
+            g.FillRectangle(waterBrush, origin.X, origin.Y, scale * (float)snapshot.WorldWidth, scale * (float)snapshot.WorldHeight);
+            DrawAxisLabels(g, snapshot, scale, origin);
+            DrawLegend(g);
+        }
+
+        var cellSize = new SizeF(
+            scale * (float)snapshot.WorldWidth / snapshot.GridColumns,
+            scale * (float)snapshot.WorldHeight / snapshot.GridRows);
+        var sprites = new CreatureSprites(scale, cellSize);
 
         _background = bitmap;
-        _backgroundKey = key;
-        return bitmap;
+        _sprites = sprites;
+        _cacheKey = key;
+        return (bitmap, sprites);
     }
 
     private (float Scale, PointF Origin) ComputeLayout(SimSnapshot snapshot)
@@ -147,18 +158,20 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         return (scale, new PointF(originX, originY));
     }
 
-    private static void DrawGrass(Graphics g, SimSnapshot snapshot)
+    private static void DrawGrass(Graphics g, SimSnapshot snapshot, CreatureSprites sprites, float scale, PointF origin)
     {
-        float cellWidth = (float)snapshot.WorldWidth / snapshot.GridColumns;
-        float cellHeight = (float)snapshot.WorldHeight / snapshot.GridRows;
-        using var brush = new SolidBrush(Theme.Grass);
+        float cellWidth = scale * (float)snapshot.WorldWidth / snapshot.GridColumns;
+        float cellHeight = scale * (float)snapshot.WorldHeight / snapshot.GridRows;
+        using var smallBrush = new SolidBrush(Theme.Grass);
+        using var cellBrush = new SolidBrush(Theme.GrassCell);
         for (int c = 0; c < snapshot.GridColumns; c++)
         {
+            float x = origin.X + c * cellWidth;
             for (int r = 0; r < snapshot.GridRows; r++)
             {
                 if (snapshot.LifeCells[c * snapshot.GridRows + r])
                 {
-                    g.FillRectangle(brush, c * cellWidth, r * cellHeight, cellWidth, cellHeight);
+                    sprites.DrawGrassCell(g, smallBrush, cellBrush, x, origin.Y + r * cellHeight);
                 }
             }
         }
@@ -178,50 +191,43 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         }
     }
 
-    private void DrawAgents(Graphics g, SimSnapshot snapshot, float scale)
+    private void DrawAgents(Graphics g, SimSnapshot snapshot, CreatureSprites sprites, float scale, PointF origin)
     {
-        using var preyBrush = new SolidBrush(Theme.PreyColor);
-        using var predatorBrush = new SolidBrush(Theme.PredatorColor);
-        using var outline = new Pen(Color.Black, 1.2f / scale);
+        AgentView? selected = null;
         foreach (AgentView agent in snapshot.Agents)
         {
-            bool isPredator = agent.Kind == AgentKind.Predator;
-            float size = (isPredator ? 13f : 8f);
-            PointF[] triangle = Triangle(agent, size);
-            g.FillPolygon(isPredator ? predatorBrush : preyBrush, triangle);
-            g.DrawPolygon(outline, triangle);
+            float x = origin.X + (float)agent.Position.X * scale;
+            float y = origin.Y + (float)agent.Position.Y * scale;
+            sprites.DrawAgent(g, agent, x, y, snapshot.Tick);
 
             if (agent.Id == _selectedId)
             {
-                DrawSelection(g, agent, scale);
+                selected = agent;
             }
+        }
+
+        if (selected is not null)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            DrawSelection(g, selected, scale, origin);
         }
     }
 
-    private void DrawSelection(Graphics g, AgentView agent, float scale)
+    private void DrawSelection(Graphics g, AgentView agent, float scale, PointF origin)
     {
-        float x = (float)agent.Position.X;
-        float y = (float)agent.Position.Y;
-        using var highlight = new Pen(Color.Black, 2.5f / scale);
-        g.DrawEllipse(highlight, x - 14, y - 14, 28, 28);
+        float x = origin.X + (float)agent.Position.X * scale;
+        float y = origin.Y + (float)agent.Position.Y * scale;
+        float selectRadius = CreatureSprites.ScreenLength(agent.Kind, scale) / 2f + LogicalToDeviceUnits(4);
+        using var highlight = new Pen(Color.Black, 2.5f);
+        g.DrawEllipse(highlight, x - selectRadius, y - selectRadius, 2 * selectRadius, 2 * selectRadius);
         if (!ShowVisionRing)
         {
             return;
         }
 
-        float radius = (float)_selectedVision;
-        using var vision = new Pen(Theme.VisionRing, 2f / scale) { DashStyle = DashStyle.Dash };
+        float radius = (float)_selectedVision * scale;
+        using var vision = new Pen(Theme.VisionRing, 2f) { DashStyle = DashStyle.Dash };
         g.DrawEllipse(vision, x - radius, y - radius, 2 * radius, 2 * radius);
-    }
-
-    private static PointF[] Triangle(AgentView agent, float size)
-    {
-        double angle = agent.Velocity.LengthSquared < 1e-6 ? 0 : Math.Atan2(agent.Velocity.Y, agent.Velocity.X);
-        PointF Point(double offsetAngle, float length) => new(
-            (float)(agent.Position.X + Math.Cos(angle + offsetAngle) * length),
-            (float)(agent.Position.Y + Math.Sin(angle + offsetAngle) * length));
-
-        return new[] { Point(0, size), Point(2.5, size * 0.7f), Point(-2.5, size * 0.7f) };
     }
 
     private void DrawAxisLabels(Graphics g, SimSnapshot snapshot, float scale, PointF origin)
