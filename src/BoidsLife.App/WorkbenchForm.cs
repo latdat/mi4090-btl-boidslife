@@ -21,6 +21,7 @@ internal sealed class WorkbenchForm : Form
     private readonly WorkbenchInspector _inspector;
     private readonly WorkbenchExportActions _exports;
     private readonly Dictionary<NeighborSearchKind, double> _algorithmTimes = new();
+    private SimParams _presetParams; // Slider 50 = giá trị gốc của preset, không phải giá trị đang chỉnh.
     private int _ticksInSecond;
     private int _requestedTicksInSecond;
     private int _ticksPerSecond;
@@ -34,6 +35,7 @@ internal sealed class WorkbenchForm : Form
         string initial = initialPresetFile ?? _config.DefaultPreset;
         string initialPath = Path.Combine(PresetDirectory, initial);
         _controller = new SimulationController(ConfigLoader.LoadScenario(initialPath), _config.SampleEveryTicks);
+        _presetParams = _controller.Scenario.Params;
         _controller.Attach(_canvas);
         _controller.Attach(_chart);
         Text = "Boids & Game of Life Workbench — MI4090";
@@ -185,6 +187,7 @@ internal sealed class WorkbenchForm : Form
         RunGuarded(() =>
         {
             _controller.LoadPreset(_presets[_controlPanel.PresetBox.SelectedIndex].Path);
+            _presetParams = _controller.Scenario.Params;
             _selectedId = null;
             _algorithmTimes.Clear();
             _controlPanel.SetAlgorithm(_controller.Scenario.Params);
@@ -208,7 +211,7 @@ internal sealed class WorkbenchForm : Form
     }
     private void OnSliderChanged(WorkbenchControlPanel.SliderBinding binding)
     {
-        double value = binding.Read(_controller.Scenario.Params) * binding.Bar.Value / 50;
+        double value = binding.Read(_presetParams) * binding.Bar.Value / 50;
         RunGuarded(() => _controller.UpdateParams(binding.Write(_controller.World.Params, value)));
         binding.UpdateLabel(value);
     }
