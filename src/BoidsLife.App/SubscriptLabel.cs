@@ -1,0 +1,83 @@
+using System.Drawing.Text;
+
+namespace BoidsLife.App;
+
+/// <summary>Nhãn hiển thị trọng số dạng "tên w_chỉ-số = giá trị" với w nghiêng và chỉ số dưới thật.</summary>
+internal sealed class SubscriptLabel : Control
+{
+    private const float SymbolScale = 1.1f;
+    private const float SubscriptScale = 0.78f;
+    private const float SubscriptDropRatio = 0.28f;
+
+    private static readonly Font SymbolFont = new("Cambria Math", Theme.Bold.SizeInPoints * SymbolScale, FontStyle.Italic);
+    private static readonly Font SubscriptFont = new("Cambria Math", Theme.Bold.SizeInPoints * SubscriptScale, FontStyle.Italic);
+
+    private readonly string _name;
+    private readonly string _subscript;
+    private string _valueText = string.Empty;
+
+    public SubscriptLabel(string name, string subscript)
+    {
+        _name = name;
+        _subscript = subscript;
+        DoubleBuffered = true;
+        ResizeRedraw = true;
+        SetStyle(ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent;
+        TabStop = false;
+        AccessibleRole = AccessibleRole.StaticText;
+        UpdateAccessibleName();
+    }
+
+    // Khớp lề mặc định của Label để giữ đủ chiều cao hàng 20 px trong TableLayoutPanel.
+    protected override Padding DefaultMargin => new(3, 0, 3, 0);
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public string ValueText
+    {
+        get => _valueText;
+        set
+        {
+            if (_valueText == value)
+            {
+                return;
+            }
+
+            _valueText = value;
+            UpdateAccessibleName();
+            Invalidate();
+        }
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        Graphics g = e.Graphics;
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+
+        float baseEm = Theme.Bold.SizeInPoints * g.DpiY / 72f;
+        float baseline = Height - LogicalToDeviceUnits(6);
+        float x = LogicalToDeviceUnits(3);
+
+        using StringFormat baseFormat = StringFormat.GenericTypographic;
+        using var format = new StringFormat(baseFormat);
+        format.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces;
+
+        void DrawRun(string text, Font font, float offsetY)
+        {
+            // Cambria Math có chiều cao dòng rất lớn nên căn theo ascent thật để đặt chung baseline.
+            float emPx = font.SizeInPoints * g.DpiY / 72f;
+            float ascent = emPx * font.FontFamily.GetCellAscent(font.Style) / font.FontFamily.GetEmHeight(font.Style);
+            g.DrawString(text, font, Brushes.Black, x, baseline - ascent + offsetY, format);
+            x += g.MeasureString(text, font, 9999, format).Width;
+        }
+
+        DrawRun($"{_name} ", Theme.Bold, 0);
+        DrawRun("w", SymbolFont, 0);
+        x += 1;
+        DrawRun(_subscript, SubscriptFont, baseEm * SubscriptDropRatio);
+        DrawRun($" = {_valueText}", Theme.Bold, 0);
+    }
+
+    private void UpdateAccessibleName() => AccessibleName = $"{_name} w_{_subscript} = {_valueText}";
+}

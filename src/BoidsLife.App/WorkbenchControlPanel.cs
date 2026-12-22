@@ -28,7 +28,7 @@ internal sealed class WorkbenchControlPanel
         AlgorithmBox.Items.AddRange(Enum.GetValues<NeighborSearchKind>().Cast<object>().ToArray());
         _bruteForceTimeLabel = CreateTimeLabel(ContentAlignment.MiddleLeft);
         _spatialHashTimeLabel = CreateTimeLabel(ContentAlignment.MiddleRight);
-        SpeedBar = new TrackBar { Minimum = 1, Maximum = MaxTicksPerFrame, Value = 1, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0) };
+        SpeedBar = new TrackBar { Minimum = 1, Maximum = MaxTicksPerFrame, Value = 1, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0), AccessibleName = "Tốc độ" };
         SpeedLabel = new Label { Dock = DockStyle.Fill, Font = Theme.Bold, TextAlign = ContentAlignment.BottomLeft };
         Root = Build(start, pause, step, reset, showVision, showGrass);
         SetAlgorithmTimes(null, null);
@@ -87,11 +87,11 @@ internal sealed class WorkbenchControlPanel
         AddFullRow(table, AlgorithmBox, 30);
         AddTimeRow(table, _bruteForceTimeLabel, _spatialHashTimeLabel);
 
-        AddSlider(table, "Tách đàn w_s", p => p.WeightSeparation, (p, v) => p with { WeightSeparation = v }, "0");
-        AddSlider(table, "Đồng hướng w_a", p => p.WeightAlignment, (p, v) => p with { WeightAlignment = v }, "0.00");
-        AddSlider(table, "Hướng tâm w_c", p => p.WeightCohesion, (p, v) => p with { WeightCohesion = v }, "0.00");
-        AddSlider(table, "Tìm thức ăn w_t", p => p.WeightSeek, (p, v) => p with { WeightSeek = v }, "0");
-        AddSlider(table, "Né kẻ săn mồi w_f", p => p.WeightFlee, (p, v) => p with { WeightFlee = v }, "0");
+        AddSlider(table, "Tách đàn", "s", p => p.WeightSeparation, (p, v) => p with { WeightSeparation = v }, "0");
+        AddSlider(table, "Đồng hướng", "a", p => p.WeightAlignment, (p, v) => p with { WeightAlignment = v }, "0.00");
+        AddSlider(table, "Hướng tâm", "c", p => p.WeightCohesion, (p, v) => p with { WeightCohesion = v }, "0.00");
+        AddSlider(table, "Tìm thức ăn", "t", p => p.WeightSeek, (p, v) => p with { WeightSeek = v }, "0");
+        AddSlider(table, "Né kẻ săn mồi", "f", p => p.WeightFlee, (p, v) => p with { WeightFlee = v }, "0");
         AddFullRow(table, SpeedLabel, 20);
         AddFullRow(table, SpeedBar, 22);
 
@@ -130,11 +130,11 @@ internal sealed class WorkbenchControlPanel
             ? string.Create(CultureInfo.InvariantCulture, $"{kind}: {value:0.00} ms")
             : $"{kind}: – ms";
 
-    private void AddSlider(TableLayoutPanel table, string title, Func<SimParams, double> read, Func<SimParams, double, SimParams> write, string format)
+    private void AddSlider(TableLayoutPanel table, string name, string subscript, Func<SimParams, double> read, Func<SimParams, double, SimParams> write, string format)
     {
-        var label = new Label { Dock = DockStyle.Fill, Font = Theme.Bold, TextAlign = ContentAlignment.BottomLeft };
-        var bar = new TrackBar { Minimum = 0, Maximum = 2 * SliderNeutral, Value = SliderNeutral, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0) };
-        var binding = new SliderBinding(title, label, bar, read, write, format);
+        var label = new SubscriptLabel(name, subscript) { Dock = DockStyle.Fill };
+        var bar = new TrackBar { Minimum = 0, Maximum = 2 * SliderNeutral, Value = SliderNeutral, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0), AccessibleName = $"{name} w_{subscript}" };
+        var binding = new SliderBinding(label, bar, read, write, format);
         bar.ValueChanged += (_, _) =>
         {
             if (!_suppressSliderEvents)
@@ -183,14 +183,13 @@ internal sealed class WorkbenchControlPanel
     }
 
     internal sealed record SliderBinding(
-        string Title,
-        Label Label,
+        SubscriptLabel Label,
         TrackBar Bar,
         Func<SimParams, double> Read,
         Func<SimParams, double, SimParams> Write,
         string Format)
     {
         public void UpdateLabel(double value) =>
-            Label.Text = string.Create(CultureInfo.InvariantCulture, $"{Title} = {value.ToString(Format, CultureInfo.InvariantCulture)}");
+            Label.ValueText = value.ToString(Format, CultureInfo.InvariantCulture);
     }
 }
