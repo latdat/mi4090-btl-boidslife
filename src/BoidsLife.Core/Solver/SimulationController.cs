@@ -43,6 +43,9 @@ public sealed class SimulationController
 
     public World World => _engine.World;
 
+    /// <summary>Thời gian tính toán trung bình (ms) mỗi tick của thuật toán tìm lân cận hiện tại; null nếu chưa đo.</summary>
+    public double? AverageStepMilliseconds => _engine.AverageStepMilliseconds;
+
     /// <summary>Đăng ký quan sát viên; giữ lại qua các lần Reset hoặc nạp Preset mới.</summary>
     public void Attach(ISimulationObserver observer)
     {
@@ -72,11 +75,16 @@ public sealed class SimulationController
         Rebuild();
     }
 
-    /// <summary>UC-02: đổi tham số động lực học khi đang chạy (lỗi miền giá trị bị từ chối, trạng thái giữ nguyên).</summary>
+    /// <summary>UC-02: đổi tham số động lực học và thuật toán tìm lân cận khi đang chạy (lỗi miền giá trị bị từ chối, trạng thái giữ nguyên).</summary>
     public void UpdateParams(SimParams updated)
     {
+        NeighborSearchKind previousAlgorithm = _engine.World.Params.NeighborSearch;
         _engine.World.ApplyParams(updated);
         _scenario = _scenario with { Params = updated };
+        if (updated.NeighborSearch != previousAlgorithm)
+        {
+            _engine.ResetTiming();
+        }
     }
 
     /// <summary>UC-03: bắt đầu chạy liên tục.</summary>

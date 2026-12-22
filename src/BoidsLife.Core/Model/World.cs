@@ -11,7 +11,7 @@ public sealed class World
 
     private readonly List<AutonomousAgent> _agents = new();
     private readonly IReadOnlyList<AutonomousAgent> _agentsView;
-    private readonly INeighborSearch _search;
+    private INeighborSearch _search;
     private int _nextId = 1;
 
     public World(SimParams parameters)
@@ -53,16 +53,23 @@ public sealed class World
 
     public int Count(AgentKind kind) => _agents.Count(a => a.Kind == kind && !a.IsDead);
 
-    /// <summary>Cập nhật tham số động lực học khi đang chạy. Tham số hình học/Seed/thuật toán tìm lân cận cần Reset.</summary>
+    /// <summary>Cập nhật tham số động lực học và thuật toán tìm lân cận khi đang chạy. Kích thước thế giới, lưới và Seed cần Reset.</summary>
     public void ApplyParams(SimParams updated)
     {
         updated.Validate();
         bool structural = updated.WorldWidth != Params.WorldWidth || updated.WorldHeight != Params.WorldHeight
             || updated.GridColumns != Params.GridColumns || updated.GridRows != Params.GridRows
-            || updated.Seed != Params.Seed || updated.NeighborSearch != Params.NeighborSearch;
+            || updated.Seed != Params.Seed;
         if (structural)
         {
-            throw new InvalidParameterException("Structure", "kích thước thế giới, lưới, Seed và thuật toán lân cận chỉ đổi được sau khi Reset.");
+            throw new InvalidParameterException("Structure", "kích thước thế giới, lưới và Seed chỉ đổi được sau khi Reset.");
+        }
+
+        if (updated.NeighborSearch != Params.NeighborSearch)
+        {
+            INeighborSearch search = NeighborSearchFactory.Create(Space, updated.NeighborSearch);
+            search.Rebuild(_agents);
+            _search = search;
         }
 
         Params = updated;

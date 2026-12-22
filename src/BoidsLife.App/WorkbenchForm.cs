@@ -20,6 +20,7 @@ internal sealed class WorkbenchForm : Form
     private readonly WorkbenchControlPanel _controlPanel;
     private readonly WorkbenchInspector _inspector;
     private readonly WorkbenchExportActions _exports;
+    private readonly Dictionary<NeighborSearchKind, double> _algorithmTimes = new();
     private int _ticksInSecond;
     private int _requestedTicksInSecond;
     private int _ticksPerSecond;
@@ -37,7 +38,7 @@ internal sealed class WorkbenchForm : Form
         _controller.Attach(_chart);
         Text = "Boids & Game of Life Workbench — MI4090";
         ClientSize = new Size(Px(1280), Px(660));
-        MinimumSize = new Size(Px(1100), Px(620));
+        MinimumSize = new Size(Px(1100), Px(690));
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Theme.Blue;
         KeyPreview = true;
@@ -46,7 +47,7 @@ internal sealed class WorkbenchForm : Form
             () => RunGuarded(_controller.Play),
             () => RunGuarded(_controller.Pause),
             () => RunGuarded(_controller.StepTick),
-            () => RunGuarded(_controller.ResetSimulation),
+            ResetSimulation,
             value => _canvas.ShowVisionRing = value,
             value => _canvas.ShowGrass = value);
         _inspector = new WorkbenchInspector();
@@ -99,7 +100,7 @@ internal sealed class WorkbenchForm : Form
                 RunGuarded(_controller.StepTick);
                 return true;
             case Keys.R:
-                RunGuarded(_controller.ResetSimulation);
+                ResetSimulation();
                 return true;
             default:
                 return base.ProcessCmdKey(ref msg, keyData);
@@ -114,6 +115,7 @@ internal sealed class WorkbenchForm : Form
     {
         _timer.Tick += (_, _) => OnTimerTick();
         _controlPanel.PresetSelected += OnPresetSelected;
+        _controlPanel.AlgorithmSelected += OnAlgorithmSelected;
         _controlPanel.SliderChanged += OnSliderChanged;
         _canvas.WorldClicked += position => SelectAtPosition(position);
     }
@@ -140,6 +142,14 @@ internal sealed class WorkbenchForm : Form
     private void RefreshAll()
     {
         World world = _controller.World;
+        if (_controller.AverageStepMilliseconds is double stepMs)
+        {
+            _algorithmTimes[world.Params.NeighborSearch] = stepMs;
+        }
+
+        _controlPanel.SetAlgorithmTimes(
+            _algorithmTimes.TryGetValue(NeighborSearchKind.BruteForce, out double bruteMs) ? bruteMs : null,
+            _algorithmTimes.TryGetValue(NeighborSearchKind.SpatialHash, out double hashMs) ? hashMs : null);
         _status.Text = string.Create(CultureInfo.InvariantCulture,
             $" {(_controller.IsRunning ? "ĐANG CHẠY" : "TẠM DỪNG")} | Tick {world.Tick:N0} | t = {world.Time:0.0} s | Seed {world.Params.Seed} | " +
             $"Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô | {_ticksPerSecond} tick/s{(_controller.IsRunning && _simulationSlow ? " | ĐANG CHẬM" : string.Empty)}");
@@ -176,7 +186,23 @@ internal sealed class WorkbenchForm : Form
         {
             _controller.LoadPreset(_presets[_controlPanel.PresetBox.SelectedIndex].Path);
             _selectedId = null;
+            _algorithmTimes.Clear();
+            _controlPanel.SetAlgorithm(_controller.Scenario.Params);
             _controlPanel.ResetSliders(_controller.Scenario.Params);
+        });
+        RefreshAll();
+    }
+    private void OnAlgorithmSelected(NeighborSearchKind kind)
+    {
+        RunGuarded(() => _controller.UpdateParams(_controller.World.Params with { NeighborSearch = kind }));
+        RefreshAll();
+    }
+    private void ResetSimulation()
+    {
+        RunGuarded(() =>
+        {
+            _controller.ResetSimulation();
+            _algorithmTimes.Clear();
         });
         RefreshAll();
     }
@@ -217,6 +243,7 @@ internal sealed class WorkbenchForm : Form
         _controlPanel.SetPresets(_presets.Select(p => p.Name));
         int index = _presets.FindIndex(p => string.Equals(Path.GetFullPath(p.Path), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
         _controlPanel.PresetBox.SelectedIndex = Math.Max(0, index);
+        _controlPanel.SetAlgorithm(_controller.Scenario.Params);
         _controlPanel.ResetSliders(_controller.Scenario.Params);
     }
 

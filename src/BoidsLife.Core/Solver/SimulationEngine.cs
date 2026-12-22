@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using BoidsLife.Core.Model;
 
 namespace BoidsLife.Core.Solver;
@@ -33,7 +34,10 @@ public interface ISimulationObserver
 /// <summary>Subject của Observer Pattern, điều phối vòng lặp tick của <see cref="World"/>.</summary>
 public sealed class SimulationEngine
 {
+    private const int TimingWindowSize = 60;
+
     private readonly List<ISimulationObserver> _observers = new();
+    private readonly Queue<double> _stepMilliseconds = new(TimingWindowSize);
 
     public SimulationEngine(World world)
     {
@@ -41,6 +45,9 @@ public sealed class SimulationEngine
     }
 
     public World World { get; }
+
+    /// <summary>Thời gian tính toán trung bình (ms) của <see cref="World.StepSimulation"/> trên tối đa 60 tick gần nhất; null nếu chưa đo.</summary>
+    public double? AverageStepMilliseconds => _stepMilliseconds.Count == 0 ? null : _stepMilliseconds.Average();
 
     public void Attach(ISimulationObserver observer)
     {
@@ -55,11 +62,26 @@ public sealed class SimulationEngine
     /// <summary>Tiến một tick; chỉ dựng snapshot khi có người quan sát (chế độ Headless không tốn thêm chi phí).</summary>
     public void StepTick()
     {
+        long start = Stopwatch.GetTimestamp();
         World.StepSimulation(World.Params.Dt);
+        RecordStepMilliseconds(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
         if (_observers.Count > 0)
         {
             NotifyTick(BuildSnapshot());
         }
+    }
+
+    /// <summary>Xóa lịch sử đo thời gian bước mô phỏng.</summary>
+    public void ResetTiming() => _stepMilliseconds.Clear();
+
+    private void RecordStepMilliseconds(double elapsedMs)
+    {
+        if (_stepMilliseconds.Count == TimingWindowSize)
+        {
+            _stepMilliseconds.Dequeue();
+        }
+
+        _stepMilliseconds.Enqueue(elapsedMs);
     }
 
     public void NotifyTick(SimSnapshot snapshot)
