@@ -45,11 +45,11 @@ internal static class WorkbenchLayout
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         AddFullRow(table, Theme.CreateHeading("BIỂU ĐỒ QUẦN THỂ", Theme.Pink), 34);
         chart.Dock = DockStyle.Fill;
-        table.RowStyles.Add(new RowStyle(SizeType.Percent, 48));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         table.SetColumnSpan(chart, 2);
         table.Controls.Add(chart);
         AddFullRow(table, Theme.CreateHeading("AGENT INSPECTOR", Theme.Green), 34);
-        table.RowStyles.Add(new RowStyle(SizeType.Percent, 52));
+        table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(180)));
         table.SetColumnSpan(inspector.View, 2);
         table.Controls.Add(inspector.View);
         AddButtonRow(table, CreateButton("XUẤT CSV", Theme.Yellow, exports.ExportCsv), CreateButton("CHỤP PNG", Theme.Green, exports.SavePngSnapshot));

@@ -12,15 +12,27 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
 {
     private const int MaxPoints = 600;
     private const int SampleEveryTicks = 5;
+    private const int PopulationDivisions = 4;
+    private const int MaxTimeIntervals = 5;
 
-    private int LeftMargin => LogicalToDeviceUnits(52);
-    private int RightMargin => LogicalToDeviceUnits(52);
-    private int TopMargin => LogicalToDeviceUnits(58);
-    private int BottomMargin => LogicalToDeviceUnits(38);
+    private const string TitleText = "Biến động quần thể";
+    private const string PreyAxisName = "Con mồi (cá thể)";
+    private const string PredatorAxisName = "Kẻ săn mồi (cá thể)";
+    private const string PolarizationAxisName = "Phân cực φ (0–1, không thứ nguyên)";
+    private const string TimeAxisCaption = "Thời gian mô phỏng (s)";
+    private static readonly string[] PolarizationLabels = ["0.0", "0.5", "1.0"];
 
     private readonly List<(double Time, int Prey, int Predator, double Polarization)> _history = new();
     private int _lastTick = -1;
 
+    private int Pad => LogicalToDeviceUnits(3);
+    private int TickGap => LogicalToDeviceUnits(4);
+    private int TickLabelGap => LogicalToDeviceUnits(5);
+    private int SampleLen => LogicalToDeviceUnits(14);
+    private int SampleGap => LogicalToDeviceUnits(4);
+    private float SeriesWidth => LogicalToDeviceUnits(25) / 10f;
+
+    /// <summary>Khởi tạo điều khiển đồ thị với bộ đệm đôi.</summary>
     public PopulationChartObserver()
     {
         DoubleBuffered = true;
@@ -28,6 +40,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         BackColor = Theme.OffWhite;
     }
 
+    /// <summary>Ghi nhận mẫu mô phỏng theo chu kỳ và đặt lại lịch sử khi tick lùi.</summary>
     public void OnSimulationTick(SimSnapshot snapshot)
     {
         if (snapshot.Tick < _lastTick)
@@ -48,149 +61,177 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         }
     }
 
+    /// <summary>Vẽ hai khung đồ thị quần thể, phân cực và các trục đo.</summary>
     protected override void OnPaint(PaintEventArgs e)
     {
         Graphics g = e.Graphics;
         g.Clear(Theme.OffWhite);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.DrawString("Biến động quần thể", Theme.Bold, Brushes.Black, 4, 4);
 
-        var chart = new Rectangle(LeftMargin, TopMargin, Width - LeftMargin - RightMargin, Height - TopMargin - BottomMargin);
-        if (chart.Width < 40 || chart.Height < 80)
-        {
-            return;
-        }
+        int pad = Pad;
+        int titleToLegend = LogicalToDeviceUnits(2);
+        int legendToPlot = LogicalToDeviceUnits(2);
+        int sectionGap = LogicalToDeviceUnits(4);
+        int captionGap = LogicalToDeviceUnits(2);
+        g.DrawString(TitleText, Theme.Bold, Brushes.Black, pad, pad);
 
-        int gap = LogicalToDeviceUnits(28);
-        int polarizationHeight = Math.Max(LogicalToDeviceUnits(52), chart.Height / 4);
-        int populationHeight = chart.Height - polarizationHeight - gap;
-        if (populationHeight < 40)
-        {
-            return;
-        }
-
-        var populationPlot = new Rectangle(chart.Left, chart.Top, chart.Width, populationHeight);
-        var polarizationPlot = new Rectangle(chart.Left, populationPlot.Bottom + gap, chart.Width, polarizationHeight);
-        int maxPrey = NiceCeiling(_history.Count == 0 ? 10 : Headroom(_history.Max(p => p.Prey)));
-        int maxPredator = NiceCeiling(_history.Count == 0 ? 5 : Headroom(_history.Max(p => p.Predator)));
+        int preyStep = (int)NiceStep(Math.Max(1, (_history.Count == 0 ? 10 : _history.Max(p => p.Prey) * 1.1) / PopulationDivisions));
+        int predatorStep = (int)NiceStep(Math.Max(1, (_history.Count == 0 ? 5 : _history.Max(p => p.Predator) * 1.1) / PopulationDivisions));
         double startTime = _history.Count == 0 ? 0 : _history[0].Time;
         double endTime = Math.Max(startTime + 1, _history.Count == 0 ? 1 : _history[^1].Time);
 
-        DrawPopulationFrame(g, populationPlot, maxPrey, maxPredator);
-        if (_history.Count > 1)
+        string[] preyLabels = Enumerable.Range(0, PopulationDivisions + 1)
+            .Select(i => ((long)preyStep * i).ToString(CultureInfo.InvariantCulture))
+            .ToArray();
+        string[] predatorLabels = Enumerable.Range(0, PopulationDivisions + 1)
+            .Select(i => ((long)predatorStep * i).ToString(CultureInfo.InvariantCulture))
+            .ToArray();
+
+        float MaxWidth(string[] labels) => labels.Max(label => g.MeasureString(label, Theme.Mono).Width);
+        int titleHeight = (int)Math.Ceiling(g.MeasureString(TitleText, Theme.Bold).Height);
+        SizeF predatorLegendSize = g.MeasureString(PredatorAxisName, Theme.Body);
+        int upperLegendHeight = (int)Math.Ceiling(Math.Max(g.MeasureString(PreyAxisName, Theme.Body).Height, predatorLegendSize.Height));
+        int lowerLegendHeight = (int)Math.Ceiling(g.MeasureString(PolarizationAxisName, Theme.Body).Height);
+        SizeF captionSize = g.MeasureString(TimeAxisCaption, Theme.Body);
+        int captionHeight = (int)Math.Ceiling(captionSize.Height);
+        int tickHeight = (int)Math.Ceiling(g.MeasureString("0.0", Theme.Mono).Height);
+        int tickHalf = (int)Math.Ceiling(tickHeight / 2f);
+
+        int leftMargin = pad + (int)Math.Ceiling(Math.Max(MaxWidth(preyLabels), MaxWidth(PolarizationLabels))) + TickLabelGap;
+        int rightMargin = pad + (int)Math.Ceiling(MaxWidth(predatorLabels)) + TickLabelGap;
+        int topMargin = pad + titleHeight + titleToLegend + upperLegendHeight + legendToPlot + tickHalf;
+        int gap = tickHalf + sectionGap + lowerLegendHeight + legendToPlot + tickHalf;
+        int tickBlock = Math.Max(tickHalf, TickGap + tickHeight);
+        int bottomMargin = tickBlock + captionGap + captionHeight + pad;
+
+        int chartWidth = Width - leftMargin - rightMargin;
+        int availablePlotsHeight = Height - topMargin - bottomMargin - gap;
+        int polarizationHeight = availablePlotsHeight * 35 / 100;
+        int populationHeight = availablePlotsHeight - polarizationHeight;
+        if (chartWidth < LogicalToDeviceUnits(40) || populationHeight < 2 * tickHeight || polarizationHeight < 2 * tickHeight)
         {
-            DrawSeries(g, populationPlot, startTime, endTime, maxPrey, p => p.Prey, Theme.PreyColor);
-            DrawSeries(g, populationPlot, startTime, endTime, maxPredator, p => p.Predator, Theme.PredatorColor);
+            return;
         }
 
-        DrawLegend(g, populationPlot);
-        DrawPolarizationFrame(g, polarizationPlot, startTime, endTime);
+        var populationPlot = new Rectangle(leftMargin, topMargin, chartWidth, populationHeight);
+        var polarizationPlot = new Rectangle(leftMargin, populationPlot.Bottom + gap, chartWidth, polarizationHeight);
+
+        using var gridPen = new Pen(Color.FromArgb(70, 0, 0, 0), LogicalToDeviceUnits(10) / 10f) { DashStyle = DashStyle.Dash };
+        using var axisPen = new Pen(Color.Black, LogicalToDeviceUnits(3));
+
+        int upperLegendY = pad + titleHeight + titleToLegend;
+        float rightLegendX = Width - pad - (SampleLen + SampleGap + predatorLegendSize.Width);
+        DrawLegendItem(g, PreyAxisName, Theme.PreyColor, Theme.PreyColor, pad, upperLegendY);
+        DrawLegendItem(g, PredatorAxisName, Theme.PredatorColor, Theme.PredatorColor, rightLegendX, upperLegendY);
+
+        DrawHorizontalGrid(g, populationPlot, gridPen, preyLabels, Theme.PreyColor, predatorLabels, Theme.PredatorColor);
+        DrawTimeGrid(g, populationPlot, gridPen, startTime, endTime, drawLabels: false);
+        g.DrawRectangle(axisPen, populationPlot);
+        if (_history.Count > 1)
+        {
+            DrawSeries(g, populationPlot, startTime, endTime, (double)preyStep * PopulationDivisions, p => p.Prey, Theme.PreyColor);
+            DrawSeries(g, populationPlot, startTime, endTime, (double)predatorStep * PopulationDivisions, p => p.Predator, Theme.PredatorColor);
+        }
+
+        int lowerLegendY = populationPlot.Bottom + tickHalf + sectionGap;
+        DrawLegendItem(g, PolarizationAxisName, Theme.Green, Color.Black, pad, lowerLegendY);
+
+        DrawHorizontalGrid(g, polarizationPlot, gridPen, PolarizationLabels, Color.Black);
+        DrawTimeGrid(g, polarizationPlot, gridPen, startTime, endTime, drawLabels: true);
+        g.DrawRectangle(axisPen, polarizationPlot);
+
+        float captionX = Math.Clamp(
+            polarizationPlot.Left + (polarizationPlot.Width - captionSize.Width) / 2f,
+            pad,
+            Math.Max(pad, Width - pad - captionSize.Width));
+        g.DrawString(TimeAxisCaption, Theme.Body, Brushes.Black, captionX, polarizationPlot.Bottom + tickBlock + captionGap);
         if (_history.Count > 1)
         {
             DrawSeries(g, polarizationPlot, startTime, endTime, 1, p => p.Polarization, Theme.Green);
         }
-
-        DrawPolarizationLegend(g, polarizationPlot);
     }
 
-    private static int Headroom(int value) => (int)Math.Ceiling(value * 1.1);
-
-    private static int NiceCeiling(int value)
+    /// <summary>Trả về bước chia đẹp nhỏ nhất (1, 2, 5 × 10^n) không nhỏ hơn <paramref name="minStep"/>.</summary>
+    private static double NiceStep(double minStep)
     {
-        int[] steps = { 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000 };
-        return steps.FirstOrDefault(s => s >= value, ((value / 1000) + 1) * 1000);
+        double scale = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(minStep, 1e-9))));
+        double ratio = minStep / scale;
+        double factor = ratio <= 1 + 1e-9 ? 1 : ratio <= 2 + 1e-9 ? 2 : ratio <= 5 + 1e-9 ? 5 : 10;
+        return factor * scale;
     }
 
-    private static void DrawPopulationFrame(Graphics g, Rectangle plot, int maxPrey, int maxPredator)
+    /// <summary>Vẽ lưới ngang đứt nét cùng nhãn trục trái và tùy chọn trục phải.</summary>
+    private void DrawHorizontalGrid(Graphics g, Rectangle plot, Pen gridPen,
+        string[] leftLabels, Color leftColor, string[]? rightLabels = null, Color rightColor = default)
     {
-        using var gridPen = new Pen(Color.FromArgb(70, 0, 0, 0)) { DashStyle = DashStyle.Dash };
-        using var preyBrush = new SolidBrush(Theme.PreyColor);
-        using var predatorBrush = new SolidBrush(Theme.PredatorColor);
-        const int divisions = 4;
+        int divisions = leftLabels.Length - 1;
+        using var leftBrush = new SolidBrush(leftColor);
+        using var rightBrush = rightLabels is null ? null : new SolidBrush(rightColor);
         for (int i = 0; i <= divisions; i++)
         {
             int y = plot.Bottom - plot.Height * i / divisions;
             g.DrawLine(gridPen, plot.Left, y, plot.Right, y);
-            g.DrawString((maxPrey * i / divisions).ToString(), Theme.Mono, preyBrush, 2, y - 8);
-            g.DrawString((maxPredator * i / divisions).ToString(), Theme.Mono, predatorBrush, plot.Right + 4, y - 8);
-        }
-
-        using var axis = new Pen(Color.Black, 3);
-        g.DrawRectangle(axis, plot);
-    }
-
-    private void DrawPolarizationFrame(Graphics g, Rectangle plot, double startTime, double endTime)
-    {
-        using var gridPen = new Pen(Color.FromArgb(70, 0, 0, 0)) { DashStyle = DashStyle.Dash };
-        using var polarizationBrush = new SolidBrush(Theme.Green);
-        const int divisions = 2;
-        for (int i = 0; i <= divisions; i++)
-        {
-            int y = plot.Bottom - plot.Height * i / divisions;
-            g.DrawLine(gridPen, plot.Left, y, plot.Right, y);
-            g.DrawString((i / (double)divisions).ToString("0.0"), Theme.Mono, polarizationBrush, 2, y - 8);
-        }
-
-        DrawTimeAxisLabels(g, plot, startTime, endTime);
-
-        using var axis = new Pen(Color.Black, 3);
-        g.DrawRectangle(axis, plot);
-        g.DrawString("Thời gian mô phỏng (s)", Theme.Body, Brushes.Black, plot.Left + plot.Width / 2 - 70, plot.Bottom + Theme.Mono.Height + 8);
-    }
-
-    private static void DrawTimeAxisLabels(Graphics g, Rectangle plot, double startTime, double endTime)
-    {
-        double span = endTime - startTime;
-        double[] values = Enumerable.Range(0, 5)
-            .Select(i => startTime + span * i / 4)
-            .ToArray();
-        int decimals = span / 4 >= 1 ? 0 : Math.Clamp((int)Math.Ceiling(-Math.Log10(span / 4)), 1, 6);
-        string[] labels;
-        do
-        {
-            labels = values.Select(value => value.ToString($"F{decimals}", CultureInfo.InvariantCulture)).ToArray();
-            if (labels.Distinct(StringComparer.Ordinal).Count() == labels.Length || decimals == 6)
+            SizeF leftSize = g.MeasureString(leftLabels[i], Theme.Mono);
+            if (i % 2 != 0 && plot.Height / divisions < leftSize.Height)
             {
-                break;
+                continue;
             }
 
-            decimals++;
-        }
-        while (true);
-
-        for (int i = 0; i < values.Length; i++)
-        {
-            int x = plot.Left + plot.Width * i / 4;
-            SizeF size = g.MeasureString(labels[i], Theme.Mono);
-            g.DrawString(labels[i], Theme.Mono, Brushes.Black, x - size.Width / 2, plot.Bottom + 4);
+            g.DrawString(leftLabels[i], Theme.Mono, leftBrush, plot.Left - TickLabelGap - leftSize.Width, y - leftSize.Height / 2f);
+            if (rightLabels is not null && rightBrush is not null)
+            {
+                SizeF rightSize = g.MeasureString(rightLabels[i], Theme.Mono);
+                g.DrawString(rightLabels[i], Theme.Mono, rightBrush, plot.Right + TickLabelGap, y - rightSize.Height / 2f);
+            }
         }
     }
 
+    /// <summary>Vẽ lưới dọc đứt nét tại các bội số chính xác của bước thời gian đẹp và tùy chọn nhãn.</summary>
+    private void DrawTimeGrid(Graphics g, Rectangle plot, Pen gridPen, double startTime, double endTime, bool drawLabels)
+    {
+        double span = endTime - startTime;
+        double step = NiceStep(span / MaxTimeIntervals);
+        int decimals = step >= 1 ? 0 : Math.Clamp((int)Math.Ceiling(-Math.Log10(step) - 1e-9), 1, 2);
+        string format = $"F{decimals}";
+        long kMin = (long)Math.Ceiling(startTime / step - 1e-9);
+        long kMax = (long)Math.Floor(endTime / step + 1e-9);
+
+        for (long k = kMin; k <= kMax; k++)
+        {
+            double value = k * step;
+            float tickX = (float)(plot.Left + Math.Clamp((value - startTime) / span, 0, 1) * plot.Width);
+            g.DrawLine(gridPen, tickX, plot.Top, tickX, plot.Bottom);
+            if (!drawLabels)
+            {
+                continue;
+            }
+
+            string label = value.ToString(format, CultureInfo.InvariantCulture);
+            SizeF size = g.MeasureString(label, Theme.Mono);
+            float labelX = Math.Clamp(tickX - size.Width / 2f, Pad, Math.Max(Pad, Width - Pad - size.Width));
+            g.DrawString(label, Theme.Mono, Brushes.Black, labelX, plot.Bottom + TickGap);
+        }
+    }
+
+    /// <summary>Vẽ đường dữ liệu lịch sử trong khung đồ thị đã cho.</summary>
     private void DrawSeries(Graphics g, Rectangle plot, double startTime, double endTime, double maxValue,
         Func<(double Time, int Prey, int Predator, double Polarization), double> selector, Color color)
     {
         PointF[] points = _history.Select(p => new PointF(
             (float)(plot.Left + (p.Time - startTime) / (endTime - startTime) * plot.Width),
             plot.Bottom - (float)(Math.Clamp(selector(p), 0, maxValue) / maxValue * plot.Height))).ToArray();
-        using var pen = new Pen(color, 2.5f);
+        using var pen = new Pen(color, SeriesWidth);
         g.DrawLines(pen, points);
     }
 
-    private void DrawLegend(Graphics g, Rectangle plot)
+    /// <summary>Vẽ một mục chú giải gồm đoạn mẫu màu và tên trục.</summary>
+    private void DrawLegendItem(Graphics g, string text, Color lineColor, Color textColor, float x, float y)
     {
-        using var preyBrush = new SolidBrush(Theme.PreyColor);
-        using var predatorBrush = new SolidBrush(Theme.PredatorColor);
-        const string preyLabel = "— Con mồi (trái)";
-        const string predatorLabel = "— Kẻ săn mồi (phải)";
-        int legendGap = LogicalToDeviceUnits(4);
-        float labelY = plot.Top - (Theme.Body.Height * 2) - legendGap - LogicalToDeviceUnits(4);
-        g.DrawString(preyLabel, Theme.Body, preyBrush, plot.Left, labelY);
-        g.DrawString(predatorLabel, Theme.Body, predatorBrush, plot.Left, labelY + Theme.Body.Height + legendGap);
-    }
-
-    private static void DrawPolarizationLegend(Graphics g, Rectangle plot)
-    {
-        using var polarizationBrush = new SolidBrush(Theme.Green);
-        g.DrawString("— Phân cực φ (0–1)", Theme.Body, polarizationBrush, plot.Left, plot.Top - Theme.Body.Height - 5);
+        SizeF size = g.MeasureString(text, Theme.Body);
+        float lineY = y + size.Height / 2f;
+        using var linePen = new Pen(lineColor, SeriesWidth);
+        g.DrawLine(linePen, x, lineY, x + SampleLen, lineY);
+        using var textBrush = new SolidBrush(textColor);
+        g.DrawString(text, Theme.Body, textBrush, x + SampleLen + SampleGap, y);
     }
 }
