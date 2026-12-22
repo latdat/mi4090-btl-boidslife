@@ -34,8 +34,8 @@ public class GenomeConfigAndControllerTests
 
         Genome child = fast.Crossover(slow, new FixedRandom(0.7));
 
-        Assert.That(child.MaxSpeed, Is.EqualTo(60));
-        Assert.That(child.VisionRadius, Is.EqualTo(40));
+        Assert.That(child.MaxSpeed, Is.EqualTo(60).Within(TestWorlds.Tolerance));
+        Assert.That(child.VisionRadius, Is.EqualTo(40).Within(TestWorlds.Tolerance));
     }
 
     [Test]
@@ -45,7 +45,7 @@ public class GenomeConfigAndControllerTests
         var weights = (IList<double>)genome.Weights;
 
         Assert.Throws<NotSupportedException>(() => weights[Genome.SeparationIndex] = 2.0);
-        Assert.That(genome.Weights[Genome.SeparationIndex], Is.EqualTo(1.0));
+        Assert.That(genome.Weights[Genome.SeparationIndex], Is.EqualTo(1.0).Within(TestWorlds.Tolerance));
     }
 
     [Test]
@@ -90,7 +90,9 @@ public class GenomeConfigAndControllerTests
         Vector2D[] positionsSeven = WorldFactory.Build(seedSeven).Agents.Select(a => a.Position).ToArray();
         Vector2D[] positionsFortyTwo = WorldFactory.Build(seedFortyTwo).Agents.Select(a => a.Position).ToArray();
 
-        Assert.That(positionsSeven, Is.Not.EqualTo(positionsFortyTwo));
+        double[] coordinatesSeven = positionsSeven.SelectMany(p => new[] { p.X, p.Y }).ToArray();
+        double[] coordinatesFortyTwo = positionsFortyTwo.SelectMany(p => new[] { p.X, p.Y }).ToArray();
+        Assert.That(coordinatesSeven, Is.Not.EqualTo(coordinatesFortyTwo).Within(TestWorlds.Tolerance));
     }
 
     [Test]
@@ -103,6 +105,7 @@ public class GenomeConfigAndControllerTests
         Vector2D[] firstPositions = WorldFactory.Build(firstScenario).Agents.Select(a => a.Position).ToArray();
         Vector2D[] secondPositions = WorldFactory.Build(secondScenario).Agents.Select(a => a.Position).ToArray();
 
+        // Exact equality: the same operations in the same order on the same seed must give the same bits; a tolerance would hide a loss of determinism.
         Assert.That(firstPositions, Is.EqualTo(secondPositions));
     }
 
@@ -158,6 +161,7 @@ public class GenomeConfigAndControllerTests
 
         Assert.That(controller.IsRunning, Is.False);
         Assert.That(controller.World.Tick, Is.EqualTo(0));
+        // Exact equality: the same operations in the same order on the same seed must give the same bits; a tolerance would hide a loss of determinism.
         Assert.That(controller.World.Agents.Select(a => a.Position), Is.EqualTo(initial));
     }
 
@@ -186,6 +190,7 @@ public class GenomeConfigAndControllerTests
             manyChunks.Advance(chunk);
         }
 
+        // Exact equality: the same operations in the same order on the same seed must give the same bits; a tolerance would hide a loss of determinism.
         Assert.That(manyChunks.World.Tick, Is.EqualTo(oneChunk.World.Tick));
         Assert.That(manyChunks.World.Time, Is.EqualTo(oneChunk.World.Time));
         Assert.That(manyChunks.World.Grid.ToFlatArray(), Is.EqualTo(oneChunk.World.Grid.ToFlatArray()));
@@ -221,8 +226,8 @@ public class GenomeConfigAndControllerTests
 
         controller.UpdateParams(controller.World.Params with { WeightSeparation = 1234 });
 
-        Assert.That(controller.World.Params.WeightSeparation, Is.EqualTo(1234));
-        Assert.That(controller.Scenario.Params.WeightSeparation, Is.EqualTo(1234));
+        Assert.That(controller.World.Params.WeightSeparation, Is.EqualTo(1234).Within(TestWorlds.Tolerance));
+        Assert.That(controller.Scenario.Params.WeightSeparation, Is.EqualTo(1234).Within(TestWorlds.Tolerance));
     }
 
     [Test]

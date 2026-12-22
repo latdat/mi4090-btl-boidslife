@@ -168,7 +168,7 @@ public class MathAndRulesTests
         world.AddPrey(new Vector2D(100, 100), Vector2D.Zero);
         world.AddPredator(new Vector2D(200, 100), new Vector2D(1, 0));
 
-        Assert.That(FlockMetrics.Polarization(world.Agents), Is.EqualTo(0));
+        Assert.That(FlockMetrics.Polarization(world.Agents), Is.EqualTo(0).Within(1e-12));
     }
 
     [Test]

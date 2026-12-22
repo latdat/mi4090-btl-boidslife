@@ -65,6 +65,7 @@ public class BehaviorAndSimulationTests
 
         var positionsA = first.World.Agents.Select(a => a.Position).ToArray();
         var positionsB = second.World.Agents.Select(a => a.Position).ToArray();
+        // Exact equality: the same operations in the same order on the same seed must give the same bits; a tolerance would hide a loss of determinism.
         Assert.That(positionsA, Is.EqualTo(positionsB));
     }
 
@@ -118,7 +119,7 @@ public class BehaviorAndSimulationTests
 
         prey.ForageFood(world);
 
-        Assert.That(prey.Energy - before, Is.EqualTo(world.Params.GrassEnergy));
+        Assert.That(prey.Energy - before, Is.EqualTo(world.Params.GrassEnergy).Within(TestWorlds.Tolerance));
         Assert.That(world.Grid.IsAlive(10, 10), Is.False);
     }
 

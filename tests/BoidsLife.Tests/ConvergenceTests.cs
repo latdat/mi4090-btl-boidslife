@@ -86,7 +86,7 @@ public class ConvergenceTests
         World world = TestWorlds.Empty(parameters);
         AutonomousAgent agent = world.AddPrey(initialPosition, initialVelocity);
 
-        Assert.That(agent.Mass, Is.EqualTo(Mass));
+        Assert.That(agent.Mass, Is.EqualTo(Mass).Within(TestWorlds.Tolerance));
         Assert.That(acceleration.Length, Is.LessThan(parameters.MaxAcceleration));
         agent.AddBehavior(new ConstantForceBehavior(force), (_, _) => 1.0);
 
