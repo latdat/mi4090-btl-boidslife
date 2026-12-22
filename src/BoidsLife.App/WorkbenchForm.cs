@@ -118,6 +118,11 @@ internal sealed class WorkbenchForm : Form
     }
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (ActiveControl is TextBox)
+        {
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         switch (keyData)
         {
             case Keys.Space:
@@ -152,6 +157,7 @@ internal sealed class WorkbenchForm : Form
     {
         _timer.Tick += (_, _) => OnTimerTick();
         _controlPanel.PresetSelected += OnPresetSelected;
+        _controlPanel.SeedChosen += OnSeedChosen;
         _controlPanel.AlgorithmSelected += OnAlgorithmSelected;
         _controlPanel.SliderChanged += OnSliderChanged;
         _canvas.WorldClicked += OnWorldClicked;
@@ -201,7 +207,7 @@ internal sealed class WorkbenchForm : Form
         _statusLeft.Text = string.Create(CultureInfo.InvariantCulture,
             $"{state} | t = {world.Time:0.0} s | Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô");
         _statusRight.Text = string.Create(CultureInfo.InvariantCulture,
-            $"Tick {world.Tick:N0} | Seed {world.Params.Seed} | {_ticksPerSecond} tick/s");
+            $"Tick {world.Tick:N0} | {_ticksPerSecond} tick/s");
         RefreshInspector();
         _canvas.Invalidate();
         _chart.Invalidate();
@@ -275,10 +281,30 @@ internal sealed class WorkbenchForm : Form
             _algorithmTimes.Clear();
             _controlPanel.SetAlgorithm(_controller.Scenario.Params);
             _controlPanel.ResetSliders(_controller.Scenario.Params);
+            _controlPanel.SetSeed(_controller.Scenario.Params.Seed);
             _controlPanel.SetDescription(_controller.Scenario.Description);
             _toolBar.Reset();
         });
         RefreshAll();
+    }
+    private void OnSeedChosen(int seed)
+    {
+        bool fromTextBox = ActiveControl is TextBox;
+        bool loaded = false;
+        RunGuarded(() =>
+        {
+            // Bỏ chọn trước khi dựng lại thế giới để ảnh chụp ban đầu không báo chết nhầm.
+            _inspector.Select(null);
+            _controller.LoadScenario(_controller.Scenario with { Params = _controller.Scenario.Params with { Seed = seed } });
+            _algorithmTimes.Clear();
+            loaded = true;
+        });
+        _controlPanel.SetSeed(_controller.Scenario.Params.Seed);
+        RefreshAll();
+        if (loaded && fromTextBox)
+        {
+            _canvas.Focus();
+        }
     }
     private void OnAlgorithmSelected(NeighborSearchKind kind)
     {
@@ -363,6 +389,7 @@ internal sealed class WorkbenchForm : Form
         _controlPanel.PresetBox.SelectedIndex = index;
         _controlPanel.SetAlgorithm(_controller.Scenario.Params);
         _controlPanel.ResetSliders(_controller.Scenario.Params);
+        _controlPanel.SetSeed(_controller.Scenario.Params.Seed);
         _controlPanel.SetDescription(_controller.Scenario.Description);
     }
 

@@ -25,6 +25,8 @@ internal sealed class WorkbenchControlPanel
     private readonly Button _startButton;
     private readonly Button _pauseButton;
     private readonly ToolTip _toolTip = new();
+    private readonly TextBox _seedBox;
+    private int _currentSeed;
     private bool _suppressSliderEvents;
     private bool? _running;
 
@@ -39,6 +41,14 @@ internal sealed class WorkbenchControlPanel
     {
         PresetBox = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Body };
         _toolTip.SetToolTip(PresetBox, "Chọn kịch bản có sẵn; mô phỏng quay về tick 0.");
+        _seedBox = new TextBox
+        {
+            Anchor = AnchorStyles.Left | AnchorStyles.Right,
+            Font = Theme.Body,
+            Margin = new Padding(3, 0, 3, 0),
+            AccessibleName = "Seed",
+        };
+        _toolTip.SetToolTip(_seedBox, "Nhập số nguyên không âm rồi nhấn Enter để chạy lại từ tick 0.");
         AlgorithmBox = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Body };
         AlgorithmBox.Items.AddRange(Enum.GetValues<NeighborSearchKind>().Cast<object>().ToArray());
         _toolTip.SetToolTip(AlgorithmBox, "Hai cách tìm lân cận; đổi được khi đang chạy để so thời gian mỗi tick.");
@@ -46,7 +56,7 @@ internal sealed class WorkbenchControlPanel
         _spatialHashTimeLabel = CreateTimeLabel(ContentAlignment.MiddleRight);
         SpeedBar = new TrackBar { Minimum = 1, Maximum = MaxTicksPerFrame, Value = 1, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0), AccessibleName = "Tốc độ" };
         _toolTip.SetToolTip(SpeedBar, "Số tick tính trong mỗi khung hình, từ 1 đến 10.");
-        SpeedLabel = new Label { Dock = DockStyle.Fill, Font = Theme.Bold, TextAlign = ContentAlignment.BottomLeft };
+        SpeedLabel = new Label { Dock = DockStyle.Fill, Font = Theme.Bold, TextAlign = ContentAlignment.MiddleLeft };
         _startButton = CreateButton("▶ START", Theme.Green, "Chạy (Space)", start);
         _pauseButton = CreateButton("❚❚ PAUSE", Theme.Yellow, "Tạm dừng (Space)", pause);
         Root = Build(step, reset, resetWeights, showVision, showGrass);
@@ -67,6 +77,8 @@ internal sealed class WorkbenchControlPanel
 
     public event Action? PresetSelected;
 
+    public event Action<int>? SeedChosen;
+
     public event Action<NeighborSearchKind>? AlgorithmSelected;
 
     public event Action<SliderBinding>? SliderChanged;
@@ -77,6 +89,12 @@ internal sealed class WorkbenchControlPanel
     public void SetPresets(IEnumerable<string> names) => PresetBox.Items.AddRange(names.Cast<object>().ToArray());
 
     public void SetDescription(string text) => _descriptionLabel.Text = text;
+
+    public void SetSeed(int seed)
+    {
+        _currentSeed = seed;
+        _seedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
+    }
 
     public void SetAlgorithm(SimParams parameters) => AlgorithmBox.SelectedItem = parameters.NeighborSearch;
 
@@ -147,21 +165,56 @@ internal sealed class WorkbenchControlPanel
         presetRow.Controls.Add(PresetBox, 1, 0);
         AddFullRow(table, presetRow, 30);
         AddFullRow(table, _descriptionLabel, 32);
-        AddPairRow(table, _startButton, _pauseButton, 34);
+        var seedRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        seedRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(74)));
+        seedRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(70)));
+        seedRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        seedRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        Button randomSeedButton = CreateButton(
+            "Ngẫu nhiên",
+            Theme.OffWhite,
+            "Chọn seed ngẫu nhiên rồi chạy lại từ tick 0.",
+            () => SeedChosen?.Invoke(Random.Shared.Next(10000)));
+        randomSeedButton.Font = ResetWeightsFont;
+        randomSeedButton.FlatAppearance.BorderSize = 2;
+        seedRow.Controls.Add(new Label { Text = "Seed", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        seedRow.Controls.Add(_seedBox, 1, 0);
+        seedRow.Controls.Add(randomSeedButton, 2, 0);
+        AddFullRow(table, seedRow, 27);
+        AddPairRow(table, _startButton, _pauseButton, 32);
         AddPairRow(
             table,
             CreateButton("▶| STEP", Theme.Blue, "Dừng lại rồi chạy đúng một tick (→)", step),
             CreateButton("↺ RESET", Theme.Pink, "Chạy lại từ tick 0, giữ seed và trọng số đang chỉnh (R).", reset),
-            34);
-        AddFullRow(table, SpeedLabel, 20);
-        AddFullRow(table, SpeedBar, 22);
+            32);
+        var speedRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        speedRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, AppUiScale.Pixels(100)));
+        speedRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        speedRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        speedRow.Controls.Add(SpeedLabel, 0, 0);
+        speedRow.Controls.Add(SpeedBar, 1, 0);
+        AddFullRow(table, speedRow, 22);
 
         Button resetWeightsButton = CreateButton(
             "Đặt lại trọng số",
             Theme.OffWhite,
             "Đưa năm trọng số về giá trị của kịch bản, giữ nguyên tick và thuật toán.",
             resetWeights);
-        // Viền mảnh và chữ nhỏ hơn để không cắt dấu trong hàng 30 px.
+        // Viền mảnh và chữ nhỏ hơn để không cắt dấu trong hàng 28 px.
         resetWeightsButton.Font = ResetWeightsFont;
         resetWeightsButton.FlatAppearance.BorderSize = 2;
         var weightsLabel = new Label { Text = "Trọng số con mồi", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft };
@@ -170,7 +223,7 @@ internal sealed class WorkbenchControlPanel
             table,
             weightsLabel,
             resetWeightsButton,
-            30);
+            28);
 
         AddSlider(table, "Tách đàn", "s", p => p.WeightSeparation, (p, v) => p with { WeightSeparation = v }, "0", "Đẩy con mồi ra xa các con cùng loài ở quá gần.");
         AddSlider(table, "Đồng hướng", "a", p => p.WeightAlignment, (p, v) => p with { WeightAlignment = v }, "0.00", "Kéo vận tốc của con mồi về vận tốc trung bình của các con lân cận.");
@@ -237,9 +290,32 @@ internal sealed class WorkbenchControlPanel
         AddFullRow(table, bar, 22);
     }
 
+    private void RestoreSeed() => _seedBox.Text = _currentSeed.ToString(CultureInfo.InvariantCulture);
+
+    private void OnSeedKeyDown(KeyEventArgs e)
+    {
+        if (e.KeyCode != Keys.Enter)
+        {
+            return;
+        }
+
+        // Chặn WM_CHAR để TextBox một dòng không phát tiếng bíp khi nhấn Enter.
+        e.SuppressKeyPress = true;
+        if (int.TryParse(_seedBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed) && seed >= 0)
+        {
+            SeedChosen?.Invoke(seed);
+            return;
+        }
+
+        RestoreSeed();
+        MessageBox.Show(Root.FindForm(), "Seed phải là số nguyên không âm.", "Seed không hợp lệ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    }
+
     private void WireEvents()
     {
         PresetBox.SelectedIndexChanged += (_, _) => PresetSelected?.Invoke();
+        _seedBox.KeyDown += (_, e) => OnSeedKeyDown(e);
+        _seedBox.Leave += (_, _) => RestoreSeed();
         AlgorithmBox.SelectionChangeCommitted += (_, _) =>
         {
             if (AlgorithmBox.SelectedItem is NeighborSearchKind kind)
@@ -247,8 +323,8 @@ internal sealed class WorkbenchControlPanel
                 AlgorithmSelected?.Invoke(kind);
             }
         };
-        SpeedBar.ValueChanged += (_, _) => SpeedLabel.Text = $"Tốc độ: ×{SpeedBar.Value} (số tick mỗi khung hình)";
-        SpeedLabel.Text = "Tốc độ: ×1 (số tick mỗi khung hình)";
+        SpeedBar.ValueChanged += (_, _) => SpeedLabel.Text = $"Tốc độ: ×{SpeedBar.Value}";
+        SpeedLabel.Text = "Tốc độ: ×1";
     }
 
     private static void AddFullRow(TableLayoutPanel table, Control control, int height)
