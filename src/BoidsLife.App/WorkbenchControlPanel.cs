@@ -114,7 +114,7 @@ internal sealed class WorkbenchControlPanel
 
     private Control Build(Action step, Action reset, Action resetWeights, Action<bool> showVision, Action<bool> showGrass)
     {
-        var panel = new BorderPanel { Dock = DockStyle.Fill, BackColor = Theme.Cream, Margin = new Padding(0, 0, 10, 10) };
+        var panel = new BorderPanel { Dock = DockStyle.Fill, BackColor = Theme.OffWhite, Margin = new Padding(0, 0, 10, 10) };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
