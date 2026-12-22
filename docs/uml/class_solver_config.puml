@@ -42,14 +42,14 @@ skinparam ranksep -10
     + Validate() : void
   }
   class "WorldFactory" as C_WorldFactory <<static>> {
-    + Build(scenario : Scenario)\n  : World
-    + PlaceBlock(grid : LifeGrid,\n  column : int,\n  row : int) : void
-    + PlaceBlinker(grid : LifeGrid,\n  column : int,\n  row : int) : void
+    + {static} Build(scenario : Scenario)\n  : World
+    + {static} PlaceBlock(grid : LifeGrid,\n  column : int,\n  row : int) : void
+    + {static} PlaceBlinker(grid : LifeGrid,\n  column : int,\n  row : int) : void
   }
   class "ConfigLoader" as C_ConfigLoader <<static>> {
-    + LoadAppConfig(path : string)\n  : AppConfig
-    + LoadScenario(path : string)\n  : Scenario
-    + ParseScenario(json : string)\n  : Scenario
+    + {static} LoadAppConfig(path : string)\n  : AppConfig
+    + {static} LoadScenario(path : string)\n  : Scenario
+    + {static} ParseScenario(json : string)\n  : Scenario
   }
 
   class "AgentView" as S_AgentView <<record>> {
@@ -58,6 +58,7 @@ skinparam ranksep -10
     + Position : Vector2D
     + Velocity : Vector2D
     + Energy : double
+    + AgentView(Id : int, Kind : AgentKind,\n  Position : Vector2D, Velocity : Vector2D,\n  Energy : double)
   }
   class "SimSnapshot" as S_SimSnapshot {
     + Tick : int
@@ -82,9 +83,11 @@ skinparam ranksep -10
     - _observers : List<\n  ISimulationObserver>
     + SimulationEngine(world\n  : World)
     + World : World
+    + AverageStepMilliseconds : double?
     + Attach(observer :\n  ISimulationObserver) : void
     + Detach(observer :\n  ISimulationObserver) : void
     + StepTick() : void
+    + ResetTiming() : void
     + NotifyTick(snapshot :\n  SimSnapshot) : void
     + BuildSnapshot() : SimSnapshot
   }
@@ -97,6 +100,7 @@ skinparam ranksep -10
     + MaxSpeed : double
     + VisionRadius : double
     + Weights : IReadOnlyList<double>
+    + AgentInfo(Id : int, Kind : AgentKind,\n  Position : Vector2D, Speed : double,\n  Energy : double, MaxSpeed : double,\n  VisionRadius : double,\n  Weights : IReadOnlyList<double>)
   }
   class "SimulationWorkBudget" as S_SimulationWorkBudget {
     + SimulationWorkBudget(budget\n  : TimeSpan,\n  timestamp : Func<long>?)
@@ -106,15 +110,18 @@ skinparam ranksep -10
     - _observers : List<ISimulationObserver>
     - _telemetry : CsvTelemetryLogger
     - _frameBudget : SimulationWorkBudget
+    - _scenario : Scenario
+    - _engine : SimulationEngine
     + SimulationController(scenario\n  : Scenario,\n  sampleEveryTicks\n  : int)
     + IsRunning : bool
     + Scenario : Scenario
     + World : World
+    + AverageStepMilliseconds : double?
     + Attach(observer : ISimulationObserver)\n  : void
     + Detach(observer : ISimulationObserver)\n  : void
     + LoadPreset(path : string)\n  : void
-    + LoadScenario(scenario\n  : Scenario)\n  : void
-    + UpdateParams(updated\n  : SimParams)\n  : void
+    + LoadScenario(scenario\n  : Scenario) : void
+    + UpdateParams(updated\n  : SimParams) : void
     + Play() : void
     + Pause() : void
     + StepTick() : void
@@ -132,24 +139,32 @@ skinparam ranksep -10
     + Clear() : void
     + WriteTo(path : string)\n  : void
   }
-  class "BenchmarkResult" as S_BenchmarkResult <<record>>
+  class "BenchmarkResult" as S_BenchmarkResult <<record>> {
+    + InitialAgents : int
+    + Search : NeighborSearchKind
+    + Steps : int
+    + ElapsedMs : double
+    + FinalPrey : int
+    + FinalPredators : int
+    + MillisecondsPerStep : double
+    + BenchmarkResult(InitialAgents : int,\n  Search : NeighborSearchKind, Steps : int,\n  ElapsedMs : double, FinalPrey : int,\n  FinalPredators : int)
+  }
   class "HeadlessRunner" as S_HeadlessRunner <<static>> {
-    + Run(scenario : Scenario,\n  steps : int) : BenchmarkResult
+    + {static} Run(scenario : Scenario,\n  steps : int) : BenchmarkResult
   }
 
   class "World" as M_World
   class "LifeGrid" as M_LifeGrid
   class "SimParams" as M_SimParams <<record>>
-  enum "AgentKind" as M_AgentKind
-  class "Vector2D" as M_Vector2D <<struct>>
 S_CsvTelemetryLogger ..|> S_ISimulationObserver
 S_SimulationEngine o-- M_World
 S_SimulationEngine o-- S_ISimulationObserver
-S_SimulationController --> S_SimulationEngine
-S_SimulationController --> S_SimulationWorkBudget
-S_SimulationController --> S_CsvTelemetryLogger
+S_SimulationController *-- S_SimulationEngine
+S_SimulationController *-- S_SimulationWorkBudget
+S_SimulationController *-- S_CsvTelemetryLogger
 S_SimulationController --> C_Scenario
 S_SimulationController ..> C_WorldFactory
+S_HeadlessRunner ..> S_BenchmarkResult
 C_ConfigLoader ..> C_Scenario
 C_ConfigLoader ..> C_AppConfig
 C_WorldFactory ..> C_Scenario
@@ -158,9 +173,7 @@ C_WorldFactory ..> M_LifeGrid
 S_SimulationEngine ..> S_SimSnapshot
 S_SimSnapshot o-- S_AgentView
 C_Scenario --> M_SimParams
-S_AgentView --> M_AgentKind
-S_AgentView --> M_Vector2D
-S_AgentInfo --> M_AgentKind
-S_AgentInfo --> M_Vector2D
+S_HeadlessRunner -[hidden]down-> C_ConfigLoader
+S_BenchmarkResult -[hidden]down-> C_AppConfig
 
 @enduml

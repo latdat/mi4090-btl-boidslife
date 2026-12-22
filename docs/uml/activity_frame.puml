@@ -10,12 +10,12 @@ skinparam nodesep 8
 skinparam ranksep 8
 
 start
-:WorkbenchForm.OnFrame();
+:WorkbenchForm.OnTimerTick() → OnFrame();
 :requestedTicks = SpeedBar.Value;
-:SimulationController.AdvanceWithinBudget(requestedTicks);
+:AdvanceWithinBudget(requestedTicks)\n(qua RunGuarded);
 if (IsRunning?) then (có)
   partition "SimulationWorkBudget.Run" {
-    :started = timestamp;
+    :started = _timestamp();
     :completed = 0;
     while (completed < requestedTicks?) is (còn tick)
       if (completed > 0 và elapsed ≥ 10 ms?) then (có)
@@ -24,8 +24,8 @@ if (IsRunning?) then (có)
         :SimulationEngine.StepTick();
         note right
           Chi tiết một StepTick ở Hình 4.10.
-          Điều kiện ngân sách đúng theo
-          SimulationWorkBudget.cs:32-40.
+          Điều kiện ngân sách theo phương thức
+          SimulationWorkBudget.Run().
         end note
         :completed++;
       endif
@@ -35,5 +35,6 @@ else (không)
   :số tick thực tế = 0;
 endif
 :RefreshAll();
+:Cập nhật _ticksPerSecond /\n_simulationSlow (mỗi 1 s);
 stop
 @enduml

@@ -36,10 +36,10 @@ class World {
   + Count(kind : AgentKind) : int
   + ApplyParams(updated : SimParams) : void
   + RefreshIndex() : void
-  + AddPrey(position : Vector2D,  velocity : Vector2D) : AutonomousAgent
-  + AddPredator(position : Vector2D,  velocity : Vector2D) : AutonomousAgent
-  + GetNeighbors(center : Vector2D, radius : double, kind : AgentKind?, exclude : AutonomousAgent?) : List<AutonomousAgent>
-  + FindNearest(center : Vector2D, radius : double, kind : AgentKind, exclude : AutonomousAgent?) : AutonomousAgent?
+  + AddPrey(position : Vector2D, velocity : Vector2D) : AutonomousAgent
+  + AddPredator(position : Vector2D, velocity : Vector2D) : AutonomousAgent
+  + GetNeighbors(center : Vector2D, radius : double, kind : AgentKind?,\n  exclude : AutonomousAgent?) : List<AutonomousAgent>
+  + FindNearest(center : Vector2D, radius : double, kind : AgentKind,\n  exclude : AutonomousAgent?) : AutonomousAgent?
   + StepSimulation(dt : double) : void
 }
 
@@ -47,52 +47,23 @@ enum AgentKind {
   Prey
   Predator
 }
-abstract class AutonomousAgent {
-  - _behaviors : List<ISteeringBehavior>
-  # AutonomousAgent(id : int, position : Vector2D, velocity : Vector2D, energy : double, genes : Genome, mass : double)
-  + Id : int
-  + {abstract} Kind : AgentKind
-  + Position : Vector2D
-  + Velocity : Vector2D
-  + Energy : double
-  + Genes : Genome
-  + Mass : double
-  + IsDead : bool
-  + CalculateSteering(world : World) : Vector2D
-  + Update(dt : double, world : World) : void
-  + CanReproduce(parameters : SimParams) : bool
-  + Reproduce(childId : int, childPosition : Vector2D, childGenes : Genome) : AutonomousAgent
-  + ConsumeEnergy(amount : double) : void
-  + GainEnergy(amount : double) : void
-  + Kill() : void
-  # Move(dt : double, world : World) : void
-}
+abstract class AutonomousAgent
+class Boid
+class Predator
 
 interface ISteeringBehavior {
   + CalculateForce(self : AutonomousAgent, world : World) : Vector2D
 }
 class FlockMetrics <<static>> {
-  + Polarization(agents : IEnumerable<AutonomousAgent>) : double
-}
-class Boid {
-  + Boid(id : int, position : Vector2D, velocity : Vector2D, energy : double, genes : Genome)
-  + Kind : AgentKind
-  + Update(dt : double, world : World) : void
-  + FindFoodTarget(world : World) : Vector2D?
-  + ForageFood(world : World) : void
-}
-class Predator {
-  + Predator(id : int, position : Vector2D, velocity : Vector2D, energy : double, genes : Genome)
-  + Kind : AgentKind
-  + Update(dt : double, world : World) : void
-  + FindFoodTarget(world : World) : Vector2D?
-  + HuntPrey(world : World) : void
+  + {static} Polarization(agents : IEnumerable<AutonomousAgent>) : double
 }
 
 class LifeGrid
 class TorusSpace <<struct>>
 class SimParams <<record>>
 interface INeighborSearch
+interface IRandomSource
+class NeighborSearchFactory <<static>>
 class Genome
 class SimulationException
 class InvalidParameterException
@@ -108,13 +79,16 @@ World *-- LifeGrid : tạo trong ctor
 World *-- TorusSpace : tạo trong ctor
 World *-- AutonomousAgent : AddPrey / AddPredator
 World o-- INeighborSearch : lưu
+World ..> NeighborSearchFactory : ApplyParams đổi thuật toán
 World --> SimParams : Params
 World --> IRandomSource : Random
 
 note right of World
-  StepSimulation cập nhật các tác tử còn sống,
-  gọi INeighborSearch.Update(agent) sau mỗi tác tử,
-  xóa tác tử chết và tăng LifeGrid.
+  StepSimulation dựng lại chỉ mục, cập nhật các tác tử
+  còn sống, gọi INeighborSearch.Update(agent) sau mỗi tác tử,
+  gọi ResolveBirths(), xóa tác tử chết, và cứ mỗi
+  LifeStepInterval tick thì tiến LifeGrid thêm một thế hệ
+  Conway (kèm Seed) rồi tăng Tick.
 end note
 
 @enduml

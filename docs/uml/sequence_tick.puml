@@ -10,6 +10,7 @@ skinparam sequenceActorFontSize 12
 skinparam noteFontSize 12
 skinparam sequenceMessageSpacing 0
 skinparam sequenceBoxPadding 0
+hide footbox
 <style>
 participant {
   Padding 0
@@ -18,39 +19,51 @@ participant {
 
 participant "Workbench\nForm" as form
 participant "Simulation\nController" as controller
-participant "SimulationWork\nBudget" as budget
+participant "Simulation\nWorkBudget" as budget
 participant "Simulation\nEngine" as engine
 participant World as world
-participant "Canvas\nRenderer" as canvas
-participant "PopulationChart\nObserver" as chart
 participant "CsvTelemetry\nLogger" as csv
+participant "Canvas\nRenderer" as canvas
+participant "Population\nChartObserver" as chart
 
-loop mỗi tick còn trong ngân sách\ncompleted < requestedTicks; completed = 0 hoặc elapsed < 10 ms
-  alt System.Windows.Forms.Timer.Tick (16 ms)
-    form -> controller : AdvanceWithinBudget(SpeedBar.Value)
-    controller -> budget : Run(requestedTicks, _engine.StepTick)
-    budget -> engine : StepTick()
-  else Người dùng nhấn STEP hoặc Right
-    form -> controller : StepTick()
-    controller -> engine : StepTick()
+alt Timer.Tick (16 ms) → OnTimerTick() → OnFrame()
+  form -> controller : AdvanceWithinBudget(\nSpeedBar.Value)
+  alt IsRunning = true
+    controller -> budget : Run(\nrequestedTicks,\n_engine.StepTick)
+    loop completed < requestedTicks và\n(completed = 0 hoặc\nelapsed < 10 ms)
+      budget -> engine : StepTick()
+      ref over engine, chart : StepTick()
+    end
+    budget --> controller : completed
+    controller --> form : completed
+  else IsRunning = false
+    controller --> form : 0
   end
+  form -> form : RefreshAll()
+else Nút STEP hoặc phím Right
+  form -> controller : StepTick()
+  controller -> engine : StepTick()
+  ref over engine, chart : StepTick()
+end
 
-  engine -> world : StepSimulation(World.Params.Dt)
+group StepTick()
+  engine -> engine : start = Stopwatch\n.GetTimestamp()
+  engine -> world : StepSimulation(\nWorld.Params.Dt)
   activate world
-  world -> world : RefreshIndex(); foreach _agents.ToArray()\nagent.Update(dt, this); _search.Update(agent)
-  world -> world : ResolveBirths(); RemoveAll(IsDead)
-  opt Tick % LifeStepInterval == 0
-    world -> world : LifeGrid.Step(); LifeGrid.Seed(Random, GrassSeedPerStep)
+  world -> world : RefreshIndex();\nforeach\n_agents.ToArray():\n  agent.Update(dt, this);\n  _search.Update(agent)
+  world -> world : ResolveBirths();\n_agents.RemoveAll(\n  a => a.IsDead)
+  opt Tick %\nLifeStepInterval == 0
+    world -> world : StepGrass()\nGrid.Step();\nGrid.Seed(Random,\n  GrassSeedPerStep)
   end
   world -> world : Tick++
   deactivate world
-
+  engine -> engine : RecordStepMilliseconds(\nelapsedMs)
   opt _observers.Count > 0
-    engine -> engine : BuildSnapshot()\n(tính FlockMetrics.Polarization)
+    engine -> engine : BuildSnapshot()\n(gồm FlockMetrics\n.Polarization)
     engine -> engine : NotifyTick(snapshot)
+    engine -> csv : OnSimulationTick(snapshot)
     engine -> canvas : OnSimulationTick(snapshot)
     engine -> chart : OnSimulationTick(snapshot)
-    engine -> csv : OnSimulationTick(snapshot)
   end
 end
 @enduml

@@ -25,8 +25,9 @@ Boid --> LifeGrid : ForageFood\nTryConsumeAt(Position)\n+ GrassEnergy
 Predator --> Boid : HuntPrey\nFindNearest(Prey)\nprey.Kill()\n+ CatchEnergy
 
 note right of LifeGrid
-  World.StepSimulation gọi Grid.Step()
-  và Grid.Seed() khi Tick % LifeStepInterval == 0.
+  World.StepSimulation gọi StepGrass():
+  chạy Grid.Step() và Grid.Seed()
+  khi Tick % LifeStepInterval == 0.
 end note
 note right of Boid
   Boid.Update gọi Move rồi ForageFood.

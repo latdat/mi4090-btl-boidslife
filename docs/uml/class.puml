@@ -1,8 +1,8 @@
 @startuml
 !pragma layout smetana
 top to bottom direction
-skinparam nodesep 10
-skinparam ranksep 20
+skinparam nodesep 4
+skinparam ranksep 12
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
@@ -25,16 +25,18 @@ hide members
 package "BoidsLife.Core.Model" as Model {
   enum "AgentKind" as M_AgentKind
   enum "NeighborSearchKind" as M_NeighborSearchKind
-  interface "IRandomSource" as M_IRandomSource
-  class "SeededRandom" as M_SeededRandom
   class "Vector2D" as M_Vector2D <<struct>>
   class "TorusSpace" as M_TorusSpace <<struct>>
   class "GridCell" as M_GridCell <<struct>>
-  class "LifeGrid" as M_LifeGrid
   class "SimParams" as M_SimParams <<record>>
   class "Genome" as M_Genome
-  interface "INeighborSearch" as M_INeighborSearch
+  class "FlockMetrics" as M_FlockMetrics <<static>>
   class "NeighborSearchFactory" as M_NeighborSearchFactory <<static>>
+  class "World" as M_World
+  class "LifeGrid" as M_LifeGrid
+  interface "IRandomSource" as M_IRandomSource
+  class "SeededRandom" as M_SeededRandom
+  interface "INeighborSearch" as M_INeighborSearch
   class "BruteForceNeighborSearch" as M_BruteForceNeighborSearch
   class "SpatialHashGrid" as M_SpatialHashGrid
   interface "ISteeringBehavior" as M_ISteeringBehavior
@@ -46,35 +48,73 @@ package "BoidsLife.Core.Model" as Model {
   abstract class "AutonomousAgent" as M_AutonomousAgent
   class "Boid" as M_Boid
   class "Predator" as M_Predator
-  class "World" as M_World
-  class "FlockMetrics" as M_FlockMetrics <<static>>
   class "SimulationException" as M_SimulationException
   class "InvalidParameterException" as M_InvalidParameterException
   class "CustomConfigException" as M_CustomConfigException
+
+  M_Separation -[hidden]right-> M_Alignment
+  M_Alignment -[hidden]right-> M_Cohesion
+  M_Cohesion -[hidden]right-> M_SeekFood
+  M_SeekFood -[hidden]right-> M_FleePredator
+  M_Boid -[hidden]right-> M_Predator
+  M_InvalidParameterException -[hidden]right-> M_CustomConfigException
+  M_BruteForceNeighborSearch -[hidden]right-> M_SpatialHashGrid
+
+  M_ISteeringBehavior -[hidden]down-> M_Boid
+  M_FleePredator -[hidden]right-> M_BruteForceNeighborSearch
+  M_AutonomousAgent -[hidden]right-> M_SimulationException
+  M_SpatialHashGrid -[hidden]down-> M_INeighborSearch
+  M_INeighborSearch -[hidden]right-> M_World
+  M_World -[hidden]right-> M_SeededRandom
+
+  M_LifeGrid -[hidden]right-> M_IRandomSource
+  M_IRandomSource -[hidden]right-> M_NeighborSearchFactory
+  M_AgentKind -[hidden]right-> M_NeighborSearchKind
+  M_NeighborSearchKind -[hidden]right-> M_Vector2D
+  M_Vector2D -[hidden]right-> M_TorusSpace
+  M_TorusSpace -[hidden]right-> M_GridCell
+  M_GridCell -[hidden]down-> M_SimParams
+  M_SimParams -[hidden]right-> M_Genome
+  M_Genome -[hidden]right-> M_FlockMetrics
+  M_AutonomousAgent -[hidden]down-> M_AgentKind
 }
 
 package "BoidsLife.Core.Config" as Config {
   enum "LifePattern" as C_LifePattern
   class "AppConfig" as C_AppConfig <<record>>
+  class "ConfigLoader" as C_ConfigLoader <<static>>
   class "Scenario" as C_Scenario <<record>>
   class "WorldFactory" as C_WorldFactory <<static>>
-  class "ConfigLoader" as C_ConfigLoader <<static>>
+  C_Scenario -[hidden]right-> C_WorldFactory
+  C_Scenario -[hidden]down-> C_LifePattern
+  C_LifePattern -[hidden]right-> C_AppConfig
+  C_AppConfig -[hidden]down-> C_ConfigLoader
 }
 
 package "BoidsLife.Core.Solver" as Solver {
-  class "AgentView" as S_AgentView <<record>>
-  class "SimSnapshot" as S_SimSnapshot
-  interface "ISimulationObserver" as S_ISimulationObserver
-  class "SimulationEngine" as S_SimulationEngine
-  class "AgentInfo" as S_AgentInfo <<record>>
   class "SimulationController" as S_SimulationController
-  class "CsvTelemetryLogger" as S_CsvTelemetryLogger
+  class "SimulationEngine" as S_SimulationEngine
   class "SimulationWorkBudget" as S_SimulationWorkBudget
-  class "BenchmarkResult" as S_BenchmarkResult <<record>>
   class "HeadlessRunner" as S_HeadlessRunner <<static>>
+  class "BenchmarkResult" as S_BenchmarkResult <<record>>
+  class "SimSnapshot" as S_SimSnapshot
+  class "AgentView" as S_AgentView <<record>>
+  class "AgentInfo" as S_AgentInfo <<record>>
+  class "CsvTelemetryLogger" as S_CsvTelemetryLogger
+  interface "ISimulationObserver" as S_ISimulationObserver
+  S_SimulationController -[hidden]right-> S_CsvTelemetryLogger
+  S_SimulationController -[hidden]down-> S_SimulationEngine
+  S_SimulationEngine -[hidden]right-> S_SimulationWorkBudget
+  S_ISimulationObserver -[hidden]down-> S_SimSnapshot
+  S_SimSnapshot -[hidden]right-> S_AgentView
+  S_SimulationEngine -[hidden]down-> S_HeadlessRunner
+  S_HeadlessRunner -[hidden]right-> S_BenchmarkResult
+  S_BenchmarkResult -[hidden]right-> S_AgentInfo
 }
 
 package "BoidsLife.App" as App {
+  class "CanvasRenderer" as A_CanvasRenderer
+  class "PopulationChartObserver" as A_PopulationChartObserver
   class "Program" as A_Program <<static>>
   class "WorkbenchForm" as A_WorkbenchForm
   class "WorkbenchControlPanel" as A_WorkbenchControlPanel
@@ -82,27 +122,43 @@ package "BoidsLife.App" as App {
   class "WorkbenchExportActions" as A_WorkbenchExportActions
   class "WorkbenchLayout" as A_WorkbenchLayout <<static>>
   class "AppUiScale" as A_AppUiScale <<static>>
-  class "CanvasRenderer" as A_CanvasRenderer
-  class "PopulationChartObserver" as A_PopulationChartObserver
   class "Theme" as A_Theme <<static>>
   class "BorderPanel" as A_BorderPanel
+  A_CanvasRenderer -[hidden]right-> A_PopulationChartObserver
+  A_CanvasRenderer -[hidden]down-> A_Program
+  A_Program -[hidden]right-> A_WorkbenchForm
+  A_WorkbenchForm -[hidden]right-> A_WorkbenchControlPanel
+  A_Program -[hidden]down-> A_WorkbenchInspector
+  A_WorkbenchInspector -[hidden]right-> A_WorkbenchExportActions
+  A_WorkbenchExportActions -[hidden]right-> A_WorkbenchLayout
+  A_WorkbenchInspector -[hidden]down-> A_AppUiScale
+  A_AppUiScale -[hidden]right-> A_Theme
+  A_Theme -[hidden]right-> A_BorderPanel
 }
 
-Model -[hidden]down-> Config
-Model -[hidden]down-> Solver
-Model -[hidden]down-> App
-Config -[hidden]right-> Solver
-Solver -[hidden]right-> App
+M_AgentKind -[hidden]down-> A_CanvasRenderer
+M_SimParams -[hidden]down-> S_SimulationController
+M_NeighborSearchFactory -[hidden]down-> C_WorldFactory
 
+M_SeededRandom ..|> M_IRandomSource
+M_BruteForceNeighborSearch ..|> M_INeighborSearch
+M_SpatialHashGrid ..|> M_INeighborSearch
+M_Separation ..|> M_ISteeringBehavior
+M_Alignment ..|> M_ISteeringBehavior
+M_Cohesion ..|> M_ISteeringBehavior
+M_SeekFood ..|> M_ISteeringBehavior
+M_FleePredator ..|> M_ISteeringBehavior
 M_Boid --|> M_AutonomousAgent
 M_Predator --|> M_AutonomousAgent
-M_SpatialHashGrid ..|> M_INeighborSearch
-M_World *-- M_LifeGrid : tạo
-M_World o-- M_INeighborSearch : tiêm qua constructor
-S_SimulationController --> C_Scenario : preset hiện tại
+M_InvalidParameterException --|> M_SimulationException
+M_CustomConfigException --|> M_SimulationException
+S_CsvTelemetryLogger ..|> S_ISimulationObserver
+A_CanvasRenderer ..|> S_ISimulationObserver
+A_PopulationChartObserver ..|> S_ISimulationObserver
 
-Model -[hidden]down-> Config
-Config -[hidden]down-> Solver
-Solver -[hidden]down-> App
+M_World *-- M_LifeGrid : tạo
+M_World o-- M_INeighborSearch : tiêm
+C_Scenario <-- S_SimulationController : preset
+M_NeighborSearchFactory <.. C_WorldFactory : chọn search
 
 @enduml

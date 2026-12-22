@@ -20,17 +20,18 @@ package "BoidsLife.App" as App
 package "BoidsLife.Bench" as Bench
 package "BoidsLife.Tests" as Tests
 
-Config ..> Model : SimParams / World / search
-Solver ..> Model : miền và snapshot
-Solver ..> Config : Scenario / WorldFactory
-App ..> Model : tác tử và tham số
-App ..> Config : cấu hình và preset
-App ..> Solver : controller và observer
+Config ..> Model : SimParams / World
+Solver ..> Model : miền / snapshot
+Solver ..> Config : Scenario / Factory
+App ..> Model : tác tử / tham số
+App ..> Config : cấu hình / preset
+App ..> Solver : controller / observer
+Bench ..> Model : SimParams / Kind
 Bench ..> Config : kịch bản
-Bench ..> Solver : HeadlessRunner
-Tests ..> Model : kiểm thử model
-Tests ..> Config : kiểm thử config
-Tests ..> Solver : kiểm thử solver
+Bench ..> Solver : HeadlessRunner /\nSimulationController
+Tests ..> Model : kiểm thử
+Tests ..> Config : kiểm thử
+Tests ..> Solver : kiểm thử
 
 note right of Model
   BoidsLife.Core.csproj chứa các namespace Model,
@@ -50,5 +51,5 @@ Model -[hidden]down-> Config
 Config -[hidden]down-> Solver
 Solver -[hidden]down-> App
 App -[hidden]down-> Bench
-Bench -[hidden]down-> Tests
+Bench -[hidden]right-> Tests
 @enduml

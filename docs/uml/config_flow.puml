@@ -30,16 +30,17 @@ loader --> scenario : Deserialize<Scenario>
 loader --> scenario : Scenario.Validate()
 scenario --> factory : Build(scenario)
 factory --> searchFactory : Create(space, NeighborSearch)
-searchFactory ..> search : tả về chiến lược
-factory --> world : new World(params, SeededRandom, search)
-factory --> world : ApplyLifePattern / AddPrey / AddPredator
+searchFactory ..> search : trả về chiến lược
+factory --> world : new World(params,\nSeededRandom, search)
+factory --> world : ApplyLifePattern /\nAddPrey / AddPredator
 world --> search : RefreshIndex()
-loader ..> error : bọc lỗi IO / JSON / xác thực
+loader ..> error : bọc lỗi IO /\nJSON / xác thực
 
 note right of scenario
-  Preset chứa NeighborSearch và Seed trong SimParams.
-  WorldFactory truyền nguồn đã tạo seed và INeighborSearch được chọn
-  vào constructor World có ba tham số.
+  Preset chứa NeighborSearch và Seed
+  trong SimParams. WorldFactory truyền
+  SeededRandom(Seed) và INeighborSearch
+  được chọn vào constructor World ba tham số.
 end note
 @enduml
 

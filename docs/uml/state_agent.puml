@@ -15,24 +15,22 @@ skinparam noteFontSize 12
 state "Alive\n(IsDead = false)" as Alive
 state "Dead\n(IsDead = true)" as Dead
 
-Alive --> Alive : Update(dt, world) / Move
-Alive --> Alive : CanReproduce && Reproduce\n(Energy /= 2, tạo offspring)
-Alive --> Alive : GainEnergy(amount)
+Alive --> Alive : • Update(dt, world) / Move\n• GainEnergy(amount)\n• CanReproduce && Reproduce\n  (Energy /= 2, tạo offspring)
 Alive --> Dead : ConsumeEnergy(amount)\nEnergy <= 0 / Kill()
 Alive --> Dead : Predator.HuntPrey\nprey.Kill()
-Dead --> [*] : World.RemoveAll(a => a.IsDead)
+Dead --> [*] : _agents.RemoveAll(a => a.IsDead)
 
-note right of Alive
+note top of Alive
   Boid và Predator đều kế thừa
   AutonomousAgent. Code không có
   trạng thái Reproducing riêng.
 end note
 
 note bottom of Dead
-  World.cs:126-127 xóa tác tử chết sau khi
+  World.StepSimulation xóa tác tử chết sau khi
   ResolveBirths hoàn tất trong mỗi tick.
-  SimulationEngine.cs:56-62 gọi World.StepSimulation
-  rồi mới dựng snapshot và NotifyTick.
+  SimulationEngine.StepTick gọi World.StepSimulation
+  rồi mới gọi BuildSnapshot và NotifyTick.
   Các tác tử chết không được cập nhật tiếp trong vòng lặp.
 end note
 

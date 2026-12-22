@@ -17,7 +17,7 @@ skinparam nodesep 3
 skinparam ranksep 6
 
   class "Program" as A_Program <<static>> {
-    - Main(args : string[]) : int
+    - {static} Main(args : string[]) : int
   }
   class "WorkbenchForm" as A_WorkbenchForm {
     - _controller : SimulationController
@@ -26,49 +26,71 @@ skinparam ranksep 6
     - _controlPanel : WorkbenchControlPanel
     - _inspector : WorkbenchInspector
     - _exports : WorkbenchExportActions
+    + FrameLog : IReadOnlyList<string>
     + WorkbenchForm(config : AppConfig,\n  baseDirectory : string,\n  initialPresetFile : string?)
     + PreRun(ticks : int, selectKind : AgentKind?) : void
     + SaveWindowPng(path : string) : void
+    + StartFrameLog(ticksPerFrame : int) : void
   }
   class "WorkbenchControlPanel" as A_WorkbenchControlPanel {
     + Root : Control
     + PresetBox : ComboBox
+    + AlgorithmBox : ComboBox
     + SpeedBar : TrackBar
     + SpeedLabel : Label
     + PresetSelected : event Action
+    + AlgorithmSelected : event Action<NeighborSearchKind>
     + SliderChanged : event Action<SliderBinding>
+    + WorkbenchControlPanel(start : Action,\n  pause : Action, step : Action, reset : Action,\n  showVision : Action<bool>,\n  showGrass : Action<bool>)
     + SetPresets(names : IEnumerable<string>) : void
+    + SetAlgorithm(parameters : SimParams) : void
+    + SetAlgorithmTimes(bruteForceMs : double?,\n  spatialHashMs : double?) : void
     + ResetSliders(parameters : SimParams) : void
   }
   class "WorkbenchInspector" as A_WorkbenchInspector {
     + View : Label
+    + WorkbenchInspector()
     + Refresh(info : AgentInfo?, canvas : CanvasRenderer) : void
   }
   class "WorkbenchExportActions" as A_WorkbenchExportActions {
     + WorkbenchExportActions(owner : Form,\n  controller : SimulationController,\n  canvas : CanvasRenderer,\n  exportDirectory : string)
     + ExportCsv() : void
     + SavePngSnapshot() : void
-    + EnsureDirectory(filePath : string) : void
+    + {static} EnsureDirectory(filePath : string) : void
   }
   class "WorkbenchLayout" as A_WorkbenchLayout <<static>> {
-    + Build(controlPanel : WorkbenchControlPanel,\n  canvas : CanvasRenderer,\n  chart : PopulationChartObserver,\n  inspector : WorkbenchInspector,\n  exports : WorkbenchExportActions,\n  status : Label) : TableLayoutPanel
+    + {static} Build(controlPanel : WorkbenchControlPanel,\n  canvas : CanvasRenderer,\n  chart : PopulationChartObserver,\n  inspector : WorkbenchInspector,\n  exports : WorkbenchExportActions,\n  status : Label) : TableLayoutPanel
   }
   class "AppUiScale" as A_AppUiScale <<static>> {
-    + Pixels(logicalPixels : int) : int
+    + {static} Pixels(logicalPixels : int) : int
   }
   class "CanvasRenderer" as A_CanvasRenderer <<control>> {
     + ShowVisionRing : bool
     + ShowGrass : bool
     + WorldClicked : event Action<Vector2D>
+    + CanvasRenderer()
     + SelectAgent(id : int?, visionRadius : double) : void
     + OnSimulationTick(snapshot : SimSnapshot) : void
   }
   class "PopulationChartObserver" as A_PopulationChartObserver <<control>> {
+    + PopulationChartObserver()
     + OnSimulationTick(snapshot : SimSnapshot) : void
   }
   class "Theme" as A_Theme <<static>> {
-    + CreateButton(text : string, background : Color) : Button
-    + CreateHeading(text : string, background : Color) : Label
+    + {static} Pink : Color
+    + {static} Blue : Color
+    + {static} Green : Color
+    + {static} Yellow : Color
+    + {static} Cream : Color
+    + {static} OffWhite : Color
+    + {static} PreyColor : Color
+    + {static} PredatorColor : Color
+    + {static} Body : Font
+    + {static} Bold : Font
+    + {static} Heading : Font
+    + {static} Mono : Font
+    + {static} CreateButton(text : string, background : Color) : Button
+    + {static} CreateHeading(text : string, background : Color) : Label
   }
   class "BorderPanel" as A_BorderPanel <<control>> {
     + BorderPanel()
@@ -80,6 +102,7 @@ skinparam ranksep 6
     + Read : Func<SimParams, double>
     + Write : Func<SimParams, double, SimParams>
     + Format : string
+    + SliderBinding(Title : string, Label : Label,\n  Bar : TrackBar, Read : Func<SimParams, double>,\n  Write : Func<SimParams, double, SimParams>,\n  Format : string)
     + UpdateLabel(value : double) : void
   }
 
@@ -87,22 +110,34 @@ skinparam ranksep 6
   interface "ISimulationObserver" as S_ISimulationObserver
   class "SimSnapshot" as S_SimSnapshot
   class "AgentInfo" as S_AgentInfo
+A_Program ..> A_WorkbenchForm
 A_CanvasRenderer ..|> S_ISimulationObserver
 A_PopulationChartObserver ..|> S_ISimulationObserver
-A_WorkbenchForm --> S_SimulationController : sở hữu
-A_WorkbenchForm --> A_WorkbenchControlPanel : sở hữu
-A_WorkbenchForm --> A_WorkbenchInspector : sở hữu
-A_WorkbenchForm --> A_WorkbenchExportActions : sở hữu
-A_WorkbenchForm --> A_CanvasRenderer : sở hữu
-A_WorkbenchForm --> A_PopulationChartObserver : sở hữu
+A_WorkbenchForm *-- S_SimulationController
+A_WorkbenchForm *-- A_WorkbenchControlPanel
+A_WorkbenchForm *-- A_WorkbenchInspector
+A_WorkbenchForm *-- A_WorkbenchExportActions
+A_WorkbenchForm *-- A_CanvasRenderer
+A_WorkbenchForm *-- A_PopulationChartObserver
 A_WorkbenchLayout ..> A_WorkbenchControlPanel : bố trí
 A_WorkbenchLayout ..> A_CanvasRenderer : bố trí
 A_WorkbenchLayout ..> A_PopulationChartObserver : bố trí
 A_WorkbenchLayout ..> A_WorkbenchInspector : bố trí
+A_WorkbenchLayout ..> A_WorkbenchExportActions : bố trí
 A_WorkbenchExportActions --> S_SimulationController : CSV
 A_WorkbenchExportActions --> A_CanvasRenderer : ảnh chụp PNG
 A_WorkbenchInspector ..> S_AgentInfo : hiển thị
 A_CanvasRenderer ..> S_SimSnapshot : đọc
 A_PopulationChartObserver ..> S_SimSnapshot : lấy mẫu
+
+A_Program -[hidden]down-> A_WorkbenchForm
+A_WorkbenchForm -[hidden]right-> A_WorkbenchLayout
+A_WorkbenchLayout -[hidden]right-> A_Theme
+A_Theme -[hidden]down-> A_SliderBinding
+A_SliderBinding -[hidden]down-> A_AppUiScale
+A_AppUiScale -[hidden]down-> A_BorderPanel
+A_WorkbenchInspector -[hidden]right-> A_WorkbenchExportActions
+A_WorkbenchExportActions -[hidden]right-> A_WorkbenchControlPanel
+A_CanvasRenderer -[hidden]right-> A_PopulationChartObserver
 
 @enduml

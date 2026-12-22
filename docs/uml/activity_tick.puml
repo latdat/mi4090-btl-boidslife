@@ -11,36 +11,33 @@ skinparam ranksep 0
 
 start
 partition "SimulationEngine" {
-  :SimulationEngine.StepTick();
+  :SimulationEngine.StepTick()\nstart = Stopwatch.GetTimestamp();
 }
 partition "World" {
   :World.StepSimulation(World.Params.Dt);
   :RefreshIndex() / _search.Rebuild(_agents);
-  while (còn tác tử trong bản sao _agents?) is (còn)
+  while (còn tác tử trong _agents.ToArray()?) is (còn)
     if (agent.IsDead?) then (có)
       :bỏ qua agent;
     else (không)
-      :agent.Update(dt, this);
-      :_search.Update(agent);
+      :agent.Update(dt, this);\n_search.Update(agent);
     endif
   endwhile (hết)
-  :ResolveBirths();
-  :_agents.RemoveAll(a => a.IsDead);
+  :ResolveBirths();\n_agents.RemoveAll(a => a.IsDead);
   if (Tick % LifeStepInterval == 0?) then (có)
-    :LifeGrid.Step(); LifeGrid.Seed(Random, GrassSeedPerStep);
+    :Grid.Step();\nGrid.Seed(Random, GrassSeedPerStep);
   else (không)
   endif
   :Tick++;
   note right
-    Thứ tự đúng theo World.StepSimulation:116-130.
+    Thứ tự theo phương thức
+    World.StepSimulation().
   end note
 }
 partition "SimulationEngine" {
+  :RecordStepMilliseconds(elapsedMs);
   if (_observers.Count > 0?) then (có)
-    :BuildSnapshot()\n(tính Polarization);
-    note right
-      BuildSnapshot tính FlockMetrics.Polarization(World.Agents).
-    end note
+    :BuildSnapshot()\n(gồm FlockMetrics.Polarization);
     :NotifyTick(snapshot);
   else (không)
   endif
