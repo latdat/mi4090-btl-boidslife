@@ -23,9 +23,7 @@ participant "Simulation\nWorkBudget" as budget
 participant "Simulation\nEngine" as engine
 participant World as world
 participant "CsvTelemetry\nLogger" as csv
-participant "Canvas\nRenderer" as canvas
-participant "Population\nChartObserver" as chart
-participant "Workbench\nInspector" as inspector
+participant "4 observer\ntầng App" as appobs
 
 alt Timer.Tick (16 ms) → OnTimerTick() → OnFrame()
   form -> controller : AdvanceWithinBudget(\nSpeedBar.Value)
@@ -33,7 +31,7 @@ alt Timer.Tick (16 ms) → OnTimerTick() → OnFrame()
     controller -> budget : Run(\nrequestedTicks,\n_engine.StepTick)
     loop completed < requestedTicks và\n(completed = 0 hoặc\nelapsed < 10 ms)
       budget -> engine : StepTick()
-      ref over engine, inspector : StepTick()
+      ref over engine, appobs : StepTick()
     end
     budget --> controller : completed
     controller --> form : completed
@@ -45,7 +43,7 @@ else Nút STEP hoặc phím Right
   form -> controller : Pause()
   form -> controller : StepTick()
   controller -> engine : StepTick()
-  ref over engine, inspector : StepTick()
+  ref over engine, appobs : StepTick()
   form -> form : RefreshAll()
 end
 
@@ -65,9 +63,12 @@ group StepTick()
     engine -> engine : BuildSnapshot()\n(gồm FlockMetrics\n.Polarization)
     engine -> engine : NotifyTick(snapshot)
     engine -> csv : OnSimulationTick(snapshot)
-    engine -> canvas : OnSimulationTick(snapshot)
-    engine -> chart : OnSimulationTick(snapshot)
-    engine -> inspector : OnSimulationTick(snapshot)
+    engine -> appobs : OnSimulationTick(snapshot)
+    note over world, appobs
+      Thứ tự 4 observer tầng App:
+      1. CanvasRenderer, 2. PopulationChartObserver,
+      3. WorkbenchInspector, 4. CatchTracker
+    end note
   end
 end
 @enduml

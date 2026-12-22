@@ -1,0 +1,135 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam dpi 192
+skinparam defaultFontSize 12
+skinparam defaultFontName Arial
+skinparam classFontSize 12
+skinparam classAttributeFontSize 12
+skinparam classHeaderFontSize 12
+skinparam packageFontSize 12
+skinparam ArrowFontSize 12
+skinparam noteFontSize 12
+skinparam nodesep 10
+skinparam ranksep 12
+
+class "CanvasRenderer" as A_CanvasRenderer <<control>> {
+  + ShowVisionRing : bool
+  + ShowGrass : bool
+  + Catches : CatchTracker?
+  + WorldClicked : event Action<Vector2D, double>
+  + OutsideClicked : event Action
+  + CanvasRenderer()
+  + SelectAgent(id : int?, visionRadius : double) : void
+  + OnSimulationTick(snapshot : SimSnapshot) : void
+}
+
+class "PopulationChartObserver" as A_PopulationChartObserver <<control>> {
+  + PopulationChartObserver(sampleEveryTicks : int)
+  + OnSimulationTick(snapshot : SimSnapshot) : void
+}
+
+class "WorkbenchInspector" as A_WorkbenchInspector {
+  + View : Label
+  + SelectedId : int?
+  + WorkbenchInspector()
+  + Select(info : AgentInfo?) : void
+  + OnSimulationTick(snapshot : SimSnapshot) : void
+  + Refresh(info : AgentInfo?,\n  canvas : CanvasRenderer,\n  parameters : SimParams) : void
+}
+
+class "CatchTracker" as A_CatchTracker {
+  + {static} EffectTicks : int = 31 <<const>>
+  + Count : int
+  + {field} Recent : IReadOnlyList<(Vector2D, int)>
+  + OnSimulationTick(snapshot : SimSnapshot) : void
+}
+
+class "CreatureShapes" as A_CreatureShapes <<static>> {
+  + {static} Draw(g : Graphics, kind : AgentKind,\n  center : PointF, length : float,\n  angleDegrees : float, tailBend : float) : void
+  + {static} DrawGrassBlades(g : Graphics,\n  cell : RectangleF) : void
+}
+
+class "CreatureSprites" as A_CreatureSprites <<IDisposable>> {
+  + {static} FishTailBend : float
+  + {static} SharkTailBend : float
+  + CreatureSprites(scale : float, cellSize : SizeF)
+  + {static} ScreenLength(kind : AgentKind, scale : float) : float
+  + DrawAgent(g : Graphics, agent : AgentView,\n  x : float, y : float, tick : int) : void
+  + DrawGrassCell(g : Graphics, smallBrush : Brush,\n  cellBrush : Brush, x : float, y : float) : void
+  + Dispose() : void
+}
+
+class "Theme" as A_Theme <<static>> {
+  + {static} Pink : Color
+  + {static} Blue : Color
+  + {static} Green : Color
+  + {static} Yellow : Color
+  + {static} HeadingBlue : Color
+  + {static} Cream : Color
+  + {static} OffWhite : Color
+  + {static} PreyColor : Color
+  + {static} PreyFin : Color
+  + {static} PredatorColor : Color
+  + {static} PredatorFin : Color
+  + {static} Water : Color
+  + {static} Grass : Color
+  + {static} GrassCell : Color
+  + {static} GrassBlade : Color
+  + {static} Polarization : Color
+  + {static} VisionRing : Color
+  + {static} StatusMuted : Color
+  + {static} Small : Font
+  + {static} Body : Font
+  + {static} Bold : Font
+  + {static} Heading : Font
+  + {static} Mono : Font
+  + {static} FillCell : AnchorStyles <<const>>
+  + {static} CreateButton(text : string, background : Color) : Button
+  + {static} CreateHeading(text : string, background : Color) : Label
+}
+
+class "BorderPanel" as A_BorderPanel <<control>> {
+  + BorderPanel()
+}
+
+interface "ISimulationObserver" as S_ISimulationObserver
+class "SimSnapshot" as S_SimSnapshot
+class "AgentInfo" as S_AgentInfo
+class "WorkbenchForm" as A_WorkbenchForm
+
+hide S_ISimulationObserver members
+hide S_SimSnapshot members
+hide S_AgentInfo members
+hide A_WorkbenchForm members
+
+A_CanvasRenderer ..|> S_ISimulationObserver
+A_PopulationChartObserver ..|> S_ISimulationObserver
+A_WorkbenchInspector ..|> S_ISimulationObserver
+A_CatchTracker ..|> S_ISimulationObserver
+
+A_WorkbenchForm *-- A_CanvasRenderer
+A_WorkbenchForm *-- A_PopulationChartObserver
+A_WorkbenchForm *-- A_WorkbenchInspector
+A_WorkbenchForm *-- A_CatchTracker
+
+A_CanvasRenderer --> A_CatchTracker
+A_CanvasRenderer ..> S_SimSnapshot
+A_CanvasRenderer *-- A_CreatureSprites : bộ đệm sprite
+A_CanvasRenderer ..> A_CreatureShapes : vẽ chú giải
+A_CreatureSprites ..> A_CreatureShapes : tạo sprite
+A_PopulationChartObserver ..> S_SimSnapshot
+A_WorkbenchInspector ..> S_AgentInfo : hiển thị
+A_WorkbenchInspector ..> S_SimSnapshot
+
+A_CanvasRenderer -[hidden]right-> A_PopulationChartObserver
+A_PopulationChartObserver -[hidden]right-> A_WorkbenchInspector
+A_WorkbenchInspector -[hidden]right-> A_CatchTracker
+A_CreatureSprites -[hidden]down-> A_CreatureShapes
+A_CatchTracker -[hidden]right-> A_Theme
+A_Theme -[hidden]down-> A_BorderPanel
+
+@enduml

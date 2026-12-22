@@ -18,7 +18,7 @@ skinparam ArrowFontSize 12
 skinparam noteFontSize 12
 skinparam padding 0
 skinparam nodesep 4
-skinparam ranksep 6
+skinparam ranksep 8
 
 class Vector2D <<struct>> {
   + X : double
@@ -36,7 +36,7 @@ class TorusSpace <<struct>> {
   + Height : double
   + TorusSpace(width : double, height : double)
   + Wrap(position : Vector2D) : Vector2D
-  + MinImageDelta(from : Vector2D, to : Vector2D) : Vector2D
+  + MinImageDelta(from : Vector2D,\n  to : Vector2D) : Vector2D
   + Distance(a : Vector2D, b : Vector2D) : double
 }
 class GridCell <<struct>> {
@@ -53,18 +53,18 @@ class LifeGrid {
   + CellWidth : double
   + CellHeight : double
   + AliveCount : int
-  + LifeGrid(columns : int, rows : int, space : TorusSpace)
+  + LifeGrid(columns : int, rows : int,\n  space : TorusSpace)
   + IsAlive(column : int, row : int) : bool
-  + SetAlive(column : int, row : int, alive : bool) : void
+  + SetAlive(column : int, row : int,\n  alive : bool) : void
   + Clear() : void
-  + Randomize(density : double, random : IRandomSource) : void
+  + Randomize(density : double,\n  random : IRandomSource) : void
   + Seed(random : IRandomSource, count : int) : void
   + CountAliveNeighbors(column : int, row : int) : int
   + Step() : void
-  + CellIndexAt(position : Vector2D) : (int Column, int Row)
+  + CellIndexAt(position : Vector2D) :\n  (int Column, int Row)
   + CellCenter(column : int, row : int) : Vector2D
   + TryConsumeAt(position : Vector2D) : bool
-  + FindNearestAlive(position : Vector2D, radius : double) : Vector2D?
+  + FindNearestAlive(position : Vector2D,\n  radius : double) : Vector2D?
   + ToFlatArray() : bool[]
 }
 
@@ -125,9 +125,9 @@ class Genome {
   + VisionRadius : double
   + Weights : IReadOnlyList<double>
   + Genome(maxSpeed : double, visionRadius : double,\n  weights : IReadOnlyList<double>)
-  + {static} Create(maxSpeed : double, visionRadius : double) : Genome
-  + Mutate(rate : double, random : IRandomSource) : Genome
-  + Crossover(other : Genome, random : IRandomSource) : Genome
+  + {static} Create(maxSpeed : double,\n  visionRadius : double) : Genome
+  + Mutate(rate : double,\n  random : IRandomSource) : Genome
+  + Crossover(other : Genome,\n  random : IRandomSource) : Genome
 }
 
 interface IRandomSource {
@@ -141,7 +141,7 @@ class SeededRandom {
 }
 
 interface INeighborSearch {
-  + Rebuild(agents : IReadOnlyList<AutonomousAgent>) : void
+  + Rebuild(agents :\n  IReadOnlyList<AutonomousAgent>) : void
   + Query(center : Vector2D, radius : double,\n  results : List<AutonomousAgent>) : void
   + Update(agent : AutonomousAgent) : void
 }
@@ -150,12 +150,12 @@ class NeighborSearchFactory <<static>> {
 }
 class BruteForceNeighborSearch {
   + BruteForceNeighborSearch(space : TorusSpace)
-  + Rebuild(agents : IReadOnlyList<AutonomousAgent>) : void
+  + Rebuild(agents :\n  IReadOnlyList<AutonomousAgent>) : void
   + Query(center : Vector2D, radius : double,\n  results : List<AutonomousAgent>) : void
 }
 class SpatialHashGrid {
-  + SpatialHashGrid(space : TorusSpace, bucketSize : double)
-  + Rebuild(agents : IReadOnlyList<AutonomousAgent>) : void
+  + SpatialHashGrid(space : TorusSpace,\n  bucketSize : double)
+  + Rebuild(agents :\n  IReadOnlyList<AutonomousAgent>) : void
   + Update(agent : AutonomousAgent) : void
   + Query(center : Vector2D, radius : double,\n  results : List<AutonomousAgent>) : void
 }
@@ -174,15 +174,14 @@ SpatialHashGrid --> TorusSpace : lưu
 
 SimParams -[hidden]right-> LifeGrid
 LifeGrid -[hidden]right-> Genome
-Genome -[hidden]right-> Vector2D
 SimParams -[hidden]down-> NeighborSearchKind
 LifeGrid -[hidden]down-> GridCell
 GridCell -[hidden]down-> TorusSpace
+TorusSpace -[hidden]down-> Vector2D
 Genome -[hidden]down-> IRandomSource
 IRandomSource -[hidden]down-> SeededRandom
-Vector2D -[hidden]down-> NeighborSearchFactory
 NeighborSearchFactory -[hidden]down-> BruteForceNeighborSearch
 BruteForceNeighborSearch -[hidden]down-> SpatialHashGrid
-SeededRandom -[hidden]down-> INeighborSearch
+SpatialHashGrid -[hidden]down-> INeighborSearch
 
 @enduml

@@ -131,6 +131,10 @@ skinparam ranksep -10
     + SelectAgentAt(position\n  : Vector2D,\n  pickRadius : double) : AgentInfo?
     + InspectAgent(id : int)\n  : AgentInfo?
     + ExportCsv(path : string)\n  : void
+    + PlacePrey(position : Vector2D)\n  : AutonomousAgent
+    + PlacePredator(position : Vector2D)\n  : AutonomousAgent
+    + PlantGrass(position : Vector2D)\n  : void
+    + BuildSnapshot() : SimSnapshot
   }
   class "CsvTelemetryLogger" as S_CsvTelemetryLogger {
     + CsvTelemetryLogger(sampleEveryTicks\n  : int)

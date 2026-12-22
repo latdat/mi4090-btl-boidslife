@@ -18,10 +18,11 @@ rectangle "BoidsLife Workbench" {
   usecase "UC-01\nNạp Preset JSON" as UC1
   usecase "UC-02\nĐổi tham số động" as UC2
   usecase "UC-03\nStart / Pause / Step" as UC3
-  usecase "UC-04\nReset mô phỏng" as UC4
+  usecase "UC-04\nReset hoặc đổi seed" as UC4
   usecase "UC-05\nChọn và inspect agent" as UC5
-  usecase "UC-06a\nXuất CSV" as UC6
-  usecase "UC-06b\nChụp PNG" as UC7
+  usecase "UC-06\nXuất CSV" as UC6
+  usecase "UC-07\nChụp PNG" as UC7
+  usecase "UC-08\nThả cá, trồng cỏ" as UC8
 }
 
 User --> UC1
@@ -31,6 +32,7 @@ User --> UC4
 User --> UC5
 User --> UC6
 User --> UC7
+User --> UC8
 
 note right of UC1
   WorkbenchForm.OnPresetSelected()
@@ -52,14 +54,17 @@ note right of UC4
   RESET và phím R gọi
   WorkbenchForm.ResetSimulation()
   → SimulationController.ResetSimulation().
+  Đổi seed: OnSeedChosen(seed)
+  → SimulationController.LoadScenario().
 end note
 note right of UC5
   CanvasRenderer.WorldClicked
-  → WorkbenchForm.SelectAtPosition()
+  → OnWorldClicked() → SelectAtPosition()
+  (khi công cụ là Select)
   → SelectAgentAt() → _inspector.Select()
   (RefreshInspector() gọi InspectAgent()).
-  OutsideClicked hoặc phím Esc
-  gọi ClearSelection().
+  OutsideClicked → OnOutsideClicked()
+  hoặc phím Esc gọi ClearSelection().
 end note
 note right of UC6
   WorkbenchExportActions.ExportCsv()
@@ -68,5 +73,11 @@ end note
 note right of UC7
   WorkbenchExportActions.SavePngSnapshot()
   hoặc WorkbenchForm.SaveWindowPng(path)
+end note
+note right of UC8
+  CanvasToolBar.Current
+  → WorkbenchForm.OnWorldClicked()
+  → PlacePrey() / PlacePredator() / PlantGrass()
+  → BuildSnapshot() chỉ gửi cho canvas
 end note
 @enduml

@@ -115,36 +115,50 @@ package "BoidsLife.Core.Solver" as Solver {
 package "BoidsLife.App" as App {
   class "CanvasRenderer" as A_CanvasRenderer
   class "PopulationChartObserver" as A_PopulationChartObserver
+  class "CatchTracker" as A_CatchTracker
+  class "WorkbenchInspector" as A_WorkbenchInspector
   class "Program" as A_Program <<static>>
   class "WorkbenchForm" as A_WorkbenchForm
   class "WorkbenchControlPanel" as A_WorkbenchControlPanel
-  class "WorkbenchInspector" as A_WorkbenchInspector
+  class "CanvasToolBar" as A_CanvasToolBar
+  enum "CanvasTool" as A_CanvasTool
   class "WorkbenchExportActions" as A_WorkbenchExportActions
   class "WorkbenchLayout" as A_WorkbenchLayout <<static>>
+  class "WorkbenchSideColumns" as A_WorkbenchSideColumns
   class "AppUiScale" as A_AppUiScale <<static>>
   class "Theme" as A_Theme <<static>>
   class "BorderPanel" as A_BorderPanel
   class "SubscriptLabel" as A_SubscriptLabel
   class "CreatureShapes" as A_CreatureShapes <<static>>
   class "CreatureSprites" as A_CreatureSprites
-  A_CanvasRenderer -[hidden]right-> A_PopulationChartObserver
-  A_CanvasRenderer -[hidden]down-> A_Program
+
+  A_CanvasRenderer -[hidden]down-> A_PopulationChartObserver
+  A_PopulationChartObserver -[hidden]down-> A_CatchTracker
+  A_CatchTracker -[hidden]down-> A_WorkbenchInspector
+
   A_Program -[hidden]right-> A_WorkbenchForm
   A_WorkbenchForm -[hidden]right-> A_WorkbenchControlPanel
-  A_AppUiScale -[hidden]down-> A_SubscriptLabel
-  A_SubscriptLabel -[hidden]right-> A_CreatureSprites
-  A_CreatureSprites -[hidden]right-> A_CreatureShapes
-  A_Program -[hidden]down-> A_WorkbenchInspector
-  A_WorkbenchInspector -[hidden]right-> A_WorkbenchExportActions
+  A_WorkbenchControlPanel -[hidden]right-> A_CanvasRenderer
+
+  A_Program -[hidden]down-> A_WorkbenchExportActions
   A_WorkbenchExportActions -[hidden]right-> A_WorkbenchLayout
-  A_WorkbenchInspector -[hidden]down-> A_AppUiScale
+  A_WorkbenchLayout -[hidden]right-> A_WorkbenchSideColumns
+  A_WorkbenchSideColumns -[hidden]right-> A_PopulationChartObserver
+
+  A_WorkbenchExportActions -[hidden]down-> A_AppUiScale
   A_AppUiScale -[hidden]right-> A_Theme
   A_Theme -[hidden]right-> A_BorderPanel
+  A_BorderPanel -[hidden]right-> A_SubscriptLabel
+
+  A_AppUiScale -[hidden]down-> A_CreatureSprites
+  A_CreatureSprites -[hidden]right-> A_CreatureShapes
+  A_CreatureShapes -[hidden]right-> A_CanvasToolBar
+  A_CanvasToolBar -[hidden]right-> A_CanvasTool
 }
 
-M_AgentKind -[hidden]down-> A_CanvasRenderer
 M_SimParams -[hidden]down-> S_SimulationController
 M_NeighborSearchFactory -[hidden]down-> C_WorldFactory
+S_CsvTelemetryLogger -[hidden]right-> A_CanvasRenderer
 
 M_SeededRandom ..|> M_IRandomSource
 M_BruteForceNeighborSearch ..|> M_INeighborSearch
@@ -162,6 +176,7 @@ S_CsvTelemetryLogger ..|> S_ISimulationObserver
 A_CanvasRenderer ..|> S_ISimulationObserver
 A_PopulationChartObserver ..|> S_ISimulationObserver
 A_WorkbenchInspector ..|> S_ISimulationObserver
+A_CatchTracker ..|> S_ISimulationObserver
 
 M_World *-- M_LifeGrid : tạo
 M_World o-- M_INeighborSearch : tiêm
