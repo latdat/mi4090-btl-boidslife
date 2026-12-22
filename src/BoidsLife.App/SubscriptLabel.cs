@@ -9,8 +9,8 @@ internal sealed class SubscriptLabel : Control
     private const float SubscriptScale = 0.78f;
     private const float SubscriptDropRatio = 0.28f;
 
-    private static readonly Font SymbolFont = new("Cambria Math", Theme.Bold.SizeInPoints * SymbolScale, FontStyle.Italic);
-    private static readonly Font SubscriptFont = new("Cambria Math", Theme.Bold.SizeInPoints * SubscriptScale, FontStyle.Italic);
+    private static readonly Font SymbolFont = new("Cambria", Theme.Bold.SizeInPoints * SymbolScale, FontStyle.Bold | FontStyle.Italic);
+    private static readonly Font SubscriptFont = new("Cambria", Theme.Bold.SizeInPoints * SubscriptScale, FontStyle.Bold);
 
     private readonly string _name;
     private readonly string _subscript;
@@ -66,7 +66,7 @@ internal sealed class SubscriptLabel : Control
 
         void DrawRun(string text, Font font, float offsetY)
         {
-            // Cambria Math có chiều cao dòng rất lớn nên căn theo ascent thật để đặt chung baseline.
+            // Hai phông có ascent khác nhau nên căn theo ascent thật để đặt chung baseline.
             float emPx = font.SizeInPoints * g.DpiY / 72f;
             float ascent = emPx * font.FontFamily.GetCellAscent(font.Style) / font.FontFamily.GetEmHeight(font.Style);
             g.DrawString(text, font, Brushes.Black, x, baseline - ascent + offsetY, format);
@@ -77,6 +77,7 @@ internal sealed class SubscriptLabel : Control
         DrawRun("w", SymbolFont, 0);
         x += 1;
         DrawRun(_subscript, SubscriptFont, baseEm * SubscriptDropRatio);
+        x += LogicalToDeviceUnits(2);
         DrawRun($" = {_valueText}", Theme.Bold, 0);
     }
 
