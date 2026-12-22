@@ -23,7 +23,7 @@ Chụp ảnh giao diện tự động:
 src/BoidsLife.App/bin/Release/net10.0-windows/BoidsLife.exe --screenshot docs/screenshots/01_workbench_typical.png --preset 02_typical.json --ticks 2500 --select predator
 ```
 
-Phím tắt trong Workbench là `Space` Start/Pause, `→` Step và `R` Reset. Nhấp vào viewport để soi một cá thể.
+Phím tắt trong Workbench là `Space` Start/Pause, `→` Step (di chuyển thanh trượt nếu thanh trượt đang giữ tiêu điểm), `R` Reset và `Esc` bỏ chọn cá thể. Nhấp vào một con cá hoặc cá mập để soi, nhấp ra ngoài khung mô phỏng để bỏ chọn.
 
 ## Tính năng đã kiểm chứng
 
@@ -32,6 +32,12 @@ Phím tắt trong Workbench là `Space` Start/Pause, `→` Step và `R` Reset. N
 - Workbench giới hạn công việc mô phỏng mỗi frame bằng ngân sách thời gian 10 ms để giữ luồng giao diện phản hồi.
 - SpatialHash cập nhật bucket khi tác tử đổi vị trí trong tick. Test so sánh với BruteForce qua nhiều tick và benchmark mới được chạy lại sau bản sửa.
 - Hộp chọn `AlgorithmBox` cho phép hoán đổi `BruteForce` và `SpatialHash` khi đang chạy qua `World.ApplyParams` (giữ nguyên tick, tác tử và lưới cỏ), kèm hai nhãn thời gian trung bình ms/tick trên tối đa 60 tick gần nhất (`SimulationEngine.AverageStepMilliseconds`). Reset giữ thuật toán đã chọn, nạp preset đổi theo preset, và cả hai thao tác đều xóa hai nhãn đo.
+- Nút `Đặt lại trọng số` đưa năm trọng số con mồi về giá trị gốc của kịch bản, giữ nguyên tick và thuật toán đang chọn.
+- Nút `↺ RESET` chạy lại từ tick 0 nhưng giữ nguyên các trọng số đang chỉnh (cùng thuật toán và seed).
+- Khi cá thể đang chọn chết, `WorkbenchInspector` hiển thị tick chết của cá thể đó.
+- Tùy chọn `--preset` chấp nhận cả đường dẫn tới tệp nằm ngoài thư mục `presets/`.
+- Lỗi ghi tệp khi lưu CSV hoặc PNG được hiển thị trong hộp thoại lỗi.
+- Giá trị `SampleEveryTicks` không hợp lệ (≤ 0) trong `config.json` được báo bằng thông điệp lỗi rõ ràng khi khởi động.
 - FI-04 được bắt bởi `Polarization_IgnoresDeadMovingPrey`.
 
 ## Cấu trúc
@@ -41,7 +47,7 @@ Phím tắt trong Workbench là `Space` Start/Pause, `→` Step và `R` Reset. N
 | `src/BoidsLife.Core/Model` | Miền: `Vector2D`, `TorusSpace`, `Genome`, `GridCell`, `LifeGrid`, `AutonomousAgent`, `Boid`, `Predator`, `World`, `SimParams`, hành vi lái và tìm lân cận |
 | `src/BoidsLife.Core/Config` | `Scenario`, `WorldFactory`, `ConfigLoader` |
 | `src/BoidsLife.Core/Solver` | `SimulationEngine`, `SimulationController`, `CsvTelemetryLogger`, `HeadlessRunner` |
-| `src/BoidsLife.App` | Windows Forms: `WorkbenchForm`, `CanvasRenderer`, `PopulationChartObserver` |
+| `src/BoidsLife.App` | Windows Forms: `WorkbenchForm`, `WorkbenchControlPanel`, `WorkbenchInspector`, `CanvasRenderer`, `PopulationChartObserver`, `CreatureShapes`, `CreatureSprites`, `SubscriptLabel` |
 | `src/BoidsLife.Bench` | Đo hiệu năng và vẽ vết quần thể bằng dòng lệnh |
 | `tests/BoidsLife.Tests` | NUnit, 71 test |
 | `presets/` | Bốn preset JSON |
@@ -60,10 +66,12 @@ Phụ thuộc một chiều là `Model` ← `Config` ← `Solver` ← `App`. Cor
 - Năng lượng giảm theo vận tốc. Sinh sản khi đủ ngưỡng và chết khi năng lượng không dương.
 - Game of Life dùng lân cận Moore trên mặt xuyến, sống sót với 2–3 lân cận và sinh mới với đúng 3 lân cận.
 
+Hình cá và cá mập chỉ mang tính minh họa; kích thước vẽ (20 và 40 đơn vị thế giới) không phải bán kính bắt mồi (8 px).
+
 ## Design pattern
 
 - **Strategy**: `ISteeringBehavior` và `INeighborSearch` cho phép thay thế thuật toán (kể cả hoán đổi `BruteForce`/`SpatialHash` khi đang chạy).
-- **Observer**: `SimulationEngine` gửi snapshot tới `CanvasRenderer`, `PopulationChartObserver` và `CsvTelemetryLogger`.
+- **Observer**: `SimulationEngine` gửi snapshot tới `CanvasRenderer`, `PopulationChartObserver`, `WorkbenchInspector` và `CsvTelemetryLogger`.
 - **Factory Method**: `AutonomousAgent.Reproduce` ủy quyền tạo tác tử con cho `CreateOffspring`, do `Boid` và `Predator` ghi đè (`NeighborSearchFactory.Create` là Simple Factory chọn chiến lược tìm lân cận).
 
 ## Preset
@@ -101,6 +109,6 @@ Thông tin CPU, số lõi logic, hệ điều hành, runtime và thời điểm 
 - [`docs/fault-injection.md`](docs/fault-injection.md) — bốn fault injection và kết quả khôi phục.
 - [`docs/convergence.md`](docs/convergence.md) — kiểm chứng hội tụ bậc một của tích phân Euler nửa ẩn.
 - [`docs/strategy-divergence.md`](docs/strategy-divergence.md) — kiểm chứng độ khác biệt giữa các chiến lược tìm láng giềng.
-- [`docs/test-report.txt`](docs/test-report.txt) — kết quả lệnh test Release thực tế với 71/71 pass (4,1088 s, ngày 22/12/2026).
+- [`docs/test-report.txt`](docs/test-report.txt) — kết quả lệnh test Release thực tế với 71/71 pass (3,1427 s, ngày 22/12/2026).
 - [`docs/uml/`](docs/uml/) — sơ đồ UML nguồn PlantUML và PNG.
 - [`docs/screenshots/`](docs/screenshots/) — ảnh typical, reference và stress được sinh bằng screenshot mode.
