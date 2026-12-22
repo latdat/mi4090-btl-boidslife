@@ -248,15 +248,40 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
 
     private void DrawLegend(Graphics g)
     {
-        int x = 8;
-        int y = Height - Theme.Body.Height - 10;
-        foreach ((string label, Color color) in new[] { ("Con mồi", Theme.PreyColor), ("Kẻ săn mồi", Theme.PredatorColor), ("Cỏ (Game of Life)", Theme.Grass) })
+        int shapeToText = LogicalToDeviceUnits(6);
+        int itemGap = LogicalToDeviceUnits(18);
+        int fishLength = LogicalToDeviceUnits(22);
+        int sharkLength = LogicalToDeviceUnits(34);
+        int grassSize = LogicalToDeviceUnits(16);
+
+        (string Label, AgentKind? Kind, int Width)[] items =
+        [
+            ("Con mồi", AgentKind.Prey, fishLength),
+            ("Kẻ săn mồi", AgentKind.Predator, sharkLength),
+            ("Cỏ (Game of Life)", null, grassSize),
+        ];
+
+        float textHeight = g.MeasureString(items[0].Label, Theme.Body).Height;
+        float x = LogicalToDeviceUnits(8);
+        float y = Height - textHeight - LogicalToDeviceUnits(10);
+        float centerY = y + textHeight / 2f;
+
+        using var grassBrush = new SolidBrush(Theme.GrassCell);
+        foreach ((string label, AgentKind? kind, int width) in items)
         {
-            using var brush = new SolidBrush(color);
-            g.FillRectangle(brush, x, y + 3, 14, 14);
-            g.DrawRectangle(Pens.Black, x, y + 3, 14, 14);
-            g.DrawString(label, Theme.Body, Brushes.Black, x + 20, y);
-            x += 40 + (int)g.MeasureString(label, Theme.Body).Width;
+            if (kind is AgentKind agentKind)
+            {
+                CreatureShapes.Draw(g, agentKind, new PointF(x + width / 2f, centerY), width, 0f, 0f);
+            }
+            else
+            {
+                var cell = new RectangleF(x, centerY - width / 2f, width, width);
+                g.FillRectangle(grassBrush, cell);
+                CreatureShapes.DrawGrassBlades(g, cell);
+            }
+
+            g.DrawString(label, Theme.Body, Brushes.Black, x + width + shapeToText, y);
+            x += width + shapeToText + g.MeasureString(label, Theme.Body).Width + itemGap;
         }
     }
 }

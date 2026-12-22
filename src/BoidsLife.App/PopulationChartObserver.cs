@@ -29,7 +29,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
     private int Pad => LogicalToDeviceUnits(3);
     private int TickGap => LogicalToDeviceUnits(4);
     private int TickLabelGap => LogicalToDeviceUnits(5);
-    private int SampleLen => LogicalToDeviceUnits(14);
+    private int SampleLen => LogicalToDeviceUnits(24);
     private int SampleGap => LogicalToDeviceUnits(4);
     private float SeriesWidth => LogicalToDeviceUnits(25) / 10f;
 
@@ -125,7 +125,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         int upperLegendY = pad + titleHeight + titleToLegend;
         float rightLegendX = Width - pad - (SampleLen + SampleGap + predatorLegendSize.Width);
         DrawLegendItem(g, PreyAxisName, Theme.PreyColor, Theme.PreyColor, pad, upperLegendY);
-        DrawLegendItem(g, PredatorAxisName, Theme.PredatorColor, Theme.PredatorColor, rightLegendX, upperLegendY);
+        DrawLegendItem(g, PredatorAxisName, Theme.PredatorColor, Theme.PredatorColor, rightLegendX, upperLegendY, dashed: true);
 
         DrawHorizontalGrid(g, populationPlot, gridPen, preyLabels, Theme.PreyColor, predatorLabels, Theme.PredatorColor);
         DrawTimeGrid(g, populationPlot, gridPen, startTime, endTime, drawLabels: false);
@@ -133,7 +133,7 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         if (_history.Count > 1)
         {
             DrawSeries(g, populationPlot, startTime, endTime, (double)preyStep * PopulationDivisions, p => p.Prey, Theme.PreyColor);
-            DrawSeries(g, populationPlot, startTime, endTime, (double)predatorStep * PopulationDivisions, p => p.Predator, Theme.PredatorColor);
+            DrawSeries(g, populationPlot, startTime, endTime, (double)predatorStep * PopulationDivisions, p => p.Predator, Theme.PredatorColor, dashed: true);
         }
 
         int lowerLegendY = populationPlot.Bottom + tickHalf + sectionGap;
@@ -216,23 +216,23 @@ internal sealed class PopulationChartObserver : Control, ISimulationObserver
         }
     }
 
-    /// <summary>Vẽ đường dữ liệu lịch sử trong khung đồ thị đã cho.</summary>
+    /// <summary>Vẽ đường dữ liệu lịch sử trong khung đồ thị đã cho (tùy chọn nét đứt).</summary>
     private void DrawSeries(Graphics g, Rectangle plot, double startTime, double endTime, double maxValue,
-        Func<(double Time, int Prey, int Predator, double Polarization), double> selector, Color color)
+        Func<(double Time, int Prey, int Predator, double Polarization), double> selector, Color color, bool dashed = false)
     {
         PointF[] points = _history.Select(p => new PointF(
             (float)(plot.Left + (p.Time - startTime) / (endTime - startTime) * plot.Width),
             plot.Bottom - (float)(Math.Clamp(selector(p), 0, maxValue) / maxValue * plot.Height))).ToArray();
-        using var pen = new Pen(color, SeriesWidth);
+        using var pen = new Pen(color, SeriesWidth) { DashStyle = dashed ? DashStyle.Dash : DashStyle.Solid };
         g.DrawLines(pen, points);
     }
 
-    /// <summary>Vẽ một mục chú giải gồm đoạn mẫu màu và tên trục.</summary>
-    private void DrawLegendItem(Graphics g, string text, Color lineColor, Color textColor, float x, float y)
+    /// <summary>Vẽ một mục chú giải gồm đoạn mẫu màu (tùy chọn nét đứt) và tên trục.</summary>
+    private void DrawLegendItem(Graphics g, string text, Color lineColor, Color textColor, float x, float y, bool dashed = false)
     {
         SizeF size = g.MeasureString(text, Theme.Body);
         float lineY = y + size.Height / 2f;
-        using var linePen = new Pen(lineColor, SeriesWidth);
+        using var linePen = new Pen(lineColor, SeriesWidth) { DashStyle = dashed ? DashStyle.Dash : DashStyle.Solid };
         g.DrawLine(linePen, x, lineY, x + SampleLen, lineY);
         using var textBrush = new SolidBrush(textColor);
         g.DrawString(text, Theme.Body, textBrush, x + SampleLen + SampleGap, y);
