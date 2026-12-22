@@ -13,8 +13,11 @@ internal sealed class WorkbenchControlPanel
     private readonly List<SliderBinding> _sliders = new();
     private readonly Label _bruteForceTimeLabel;
     private readonly Label _spatialHashTimeLabel;
+    private readonly Button _startButton;
+    private readonly Button _pauseButton;
     private readonly ToolTip _toolTip = new();
     private bool _suppressSliderEvents;
+    private bool? _running;
 
     public WorkbenchControlPanel(
         Action start,
@@ -31,7 +34,9 @@ internal sealed class WorkbenchControlPanel
         _spatialHashTimeLabel = CreateTimeLabel(ContentAlignment.MiddleRight);
         SpeedBar = new TrackBar { Minimum = 1, Maximum = MaxTicksPerFrame, Value = 1, Dock = DockStyle.Fill, TickStyle = TickStyle.None, Margin = new Padding(3, 0, 3, 0), AccessibleName = "Tốc độ" };
         SpeedLabel = new Label { Dock = DockStyle.Fill, Font = Theme.Bold, TextAlign = ContentAlignment.BottomLeft };
-        Root = Build(start, pause, step, reset, showVision, showGrass);
+        _startButton = CreateButton("▶ START", Theme.Green, "Chạy (Space)", start);
+        _pauseButton = CreateButton("❚❚ PAUSE", Theme.Yellow, "Tạm dừng (Space)", pause);
+        Root = Build(step, reset, showVision, showGrass);
         Root.Disposed += (_, _) => _toolTip.Dispose();
         SetAlgorithmTimes(null, null);
         WireEvents();
@@ -75,7 +80,32 @@ internal sealed class WorkbenchControlPanel
         _suppressSliderEvents = false;
     }
 
-    private Control Build(Action start, Action pause, Action step, Action reset, Action<bool> showVision, Action<bool> showGrass)
+    public void SetRunning(bool running)
+    {
+        if (_running == running)
+        {
+            return;
+        }
+
+        _running = running;
+        // Bật nút mới trước khi tắt nút cũ để tiêu điểm phím ở lại nhóm nút thay vì nhảy sang thanh trượt.
+        if (running)
+        {
+            _pauseButton.Enabled = true;
+            _pauseButton.BackColor = Theme.Yellow;
+            _startButton.Enabled = false;
+            _startButton.BackColor = Theme.OffWhite;
+        }
+        else
+        {
+            _startButton.Enabled = true;
+            _startButton.BackColor = Theme.Green;
+            _pauseButton.Enabled = false;
+            _pauseButton.BackColor = Theme.OffWhite;
+        }
+    }
+
+    private Control Build(Action step, Action reset, Action<bool> showVision, Action<bool> showGrass)
     {
         var panel = new BorderPanel { Dock = DockStyle.Fill, BackColor = Theme.Cream, Margin = new Padding(0, 0, 10, 10) };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
@@ -85,11 +115,7 @@ internal sealed class WorkbenchControlPanel
         AddFullRow(table, Theme.CreateHeading("BẢNG ĐIỀU KHIỂN", Theme.Yellow), 34);
         AddFullRow(table, new Label { Text = "Chọn Preset (1-click)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
         AddFullRow(table, PresetBox, 30);
-        AddPairRow(
-            table,
-            CreateButton("▶ START", Theme.Green, "Chạy (Space)", start),
-            CreateButton("❚❚ PAUSE", Theme.Yellow, "Tạm dừng (Space)", pause),
-            34);
+        AddPairRow(table, _startButton, _pauseButton, 34);
         AddPairRow(
             table,
             CreateButton("▶| STEP", Theme.Blue, "Dừng lại rồi chạy đúng một tick (→)", step),

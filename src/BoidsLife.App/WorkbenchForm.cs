@@ -70,7 +70,7 @@ internal sealed class WorkbenchForm : Form
         _controlPanel = new WorkbenchControlPanel(
             () => RunGuarded(_controller.Play),
             () => RunGuarded(_controller.Pause),
-            () => RunGuarded(_controller.StepTick),
+            StepOnce,
             ResetSimulation,
             value => _canvas.ShowVisionRing = value,
             value => _canvas.ShowGrass = value);
@@ -120,7 +120,12 @@ internal sealed class WorkbenchForm : Form
                 TogglePlay();
                 return true;
             case Keys.Right:
-                RunGuarded(_controller.StepTick);
+                if (ActiveControl is TrackBar)
+                {
+                    return base.ProcessCmdKey(ref msg, keyData);
+                }
+
+                StepOnce();
                 return true;
             case Keys.R:
                 ResetSimulation();
@@ -151,12 +156,18 @@ internal sealed class WorkbenchForm : Form
     private void OnFrame()
     {
         // Giữ thời gian còn lại của luồng UI cho việc vẽ và xử lý sự kiện.
+        bool wasRunning = _controller.IsRunning;
         int requestedTicks = _controlPanel.SpeedBar.Value;
         int completedTicks = 0;
         RunGuarded(() => completedTicks = _controller.AdvanceWithinBudget(requestedTicks));
         RefreshAll();
         _ticksInSecond += completedTicks;
-        _requestedTicksInSecond += requestedTicks;
+        if (wasRunning)
+        {
+            // Không cộng khi đang tạm dừng để tránh báo "ĐANG CHẬM" giả ngay sau khi bấm START.
+            _requestedTicksInSecond += requestedTicks;
+        }
+
         if (_frameClock.ElapsedMilliseconds >= 1000)
         {
             _ticksPerSecond = _ticksInSecond;
@@ -175,11 +186,15 @@ internal sealed class WorkbenchForm : Form
             _algorithmTimes[world.Params.NeighborSearch] = stepMs;
         }
 
+        _controlPanel.SetRunning(_controller.IsRunning);
         _controlPanel.SetAlgorithmTimes(
             _algorithmTimes.TryGetValue(NeighborSearchKind.BruteForce, out double bruteMs) ? bruteMs : null,
             _algorithmTimes.TryGetValue(NeighborSearchKind.SpatialHash, out double hashMs) ? hashMs : null);
+        string state = !_controller.IsRunning
+            ? "TẠM DỪNG"
+            : _simulationSlow ? "ĐANG CHẬM" : "ĐANG CHẠY";
         _statusLeft.Text = string.Create(CultureInfo.InvariantCulture,
-            $"{(_controller.IsRunning ? "ĐANG CHẠY" : "TẠM DỪNG")} | t = {world.Time:0.0} s | Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô{(_controller.IsRunning && _simulationSlow ? " | ĐANG CHẬM" : string.Empty)}");
+            $"{state} | t = {world.Time:0.0} s | Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô");
         _statusRight.Text = string.Create(CultureInfo.InvariantCulture,
             $"Tick {world.Tick:N0} | Seed {world.Params.Seed} | {_ticksPerSecond} tick/s");
         RefreshInspector();
@@ -225,6 +240,12 @@ internal sealed class WorkbenchForm : Form
     private void OnAlgorithmSelected(NeighborSearchKind kind)
     {
         RunGuarded(() => _controller.UpdateParams(_controller.World.Params with { NeighborSearch = kind }));
+        RefreshAll();
+    }
+    private void StepOnce()
+    {
+        _controller.Pause();
+        RunGuarded(_controller.StepTick);
         RefreshAll();
     }
     private void ResetSimulation()
