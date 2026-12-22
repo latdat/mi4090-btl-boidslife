@@ -14,7 +14,7 @@ internal sealed class WorkbenchInspector : ISimulationObserver
 
     public WorkbenchInspector()
     {
-        View = new Label { Dock = DockStyle.Fill, Font = Theme.Mono, BackColor = Theme.Cream, Padding = new Padding(8) };
+        View = new Label { Dock = DockStyle.Fill, Font = Theme.Mono, BackColor = Theme.Cream, Padding = new Padding(8, 4, 8, 4) };
     }
 
     public Label View { get; }
