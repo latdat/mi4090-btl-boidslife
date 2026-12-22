@@ -62,7 +62,8 @@ internal sealed class WorkbenchForm : Form
         _baseDirectory = baseDirectory;
         LoadPresetList();
         string initial = initialPresetFile ?? _config.DefaultPreset;
-        string initialPath = Path.Combine(PresetDirectory, initial);
+        string candidate = Path.Combine(PresetDirectory, initial);
+        string initialPath = File.Exists(candidate) ? candidate : Path.GetFullPath(initial);
         _controller = new SimulationController(ConfigLoader.LoadScenario(initialPath), _config.SampleEveryTicks);
         _presetParams = _controller.Scenario.Params;
         _chart = new PopulationChartObserver(config.SampleEveryTicks);
@@ -320,9 +321,16 @@ internal sealed class WorkbenchForm : Form
 
     private void SelectPresetInList(string path)
     {
+        string fullPath = Path.GetFullPath(path);
+        int index = _presets.FindIndex(p => string.Equals(Path.GetFullPath(p.Path), fullPath, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+        {
+            _presets.Add((path, _controller.Scenario.Name));
+            index = _presets.Count - 1;
+        }
+
         _controlPanel.SetPresets(_presets.Select(p => p.Name));
-        int index = _presets.FindIndex(p => string.Equals(Path.GetFullPath(p.Path), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase));
-        _controlPanel.PresetBox.SelectedIndex = Math.Max(0, index);
+        _controlPanel.PresetBox.SelectedIndex = index;
         _controlPanel.SetAlgorithm(_controller.Scenario.Params);
         _controlPanel.ResetSliders(_controller.Scenario.Params);
         _scenarioDescription.Text = _controller.Scenario.Description;
