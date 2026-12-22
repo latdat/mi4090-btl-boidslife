@@ -72,6 +72,7 @@ internal sealed class WorkbenchForm : Form
             () => RunGuarded(_controller.Pause),
             StepOnce,
             ResetSimulation,
+            ResetWeights,
             value => _canvas.ShowVisionRing = value,
             value => _canvas.ShowGrass = value);
         _exports = new WorkbenchExportActions(this, _controller, _canvas, ExportDirectory);
@@ -255,6 +256,22 @@ internal sealed class WorkbenchForm : Form
             _inspector.Select(null);
             _controller.ResetSimulation();
             _algorithmTimes.Clear();
+        });
+        RefreshAll();
+    }
+    private void ResetWeights()
+    {
+        RunGuarded(() =>
+        {
+            _controller.UpdateParams(_controller.World.Params with
+            {
+                WeightSeparation = _presetParams.WeightSeparation,
+                WeightAlignment = _presetParams.WeightAlignment,
+                WeightCohesion = _presetParams.WeightCohesion,
+                WeightSeek = _presetParams.WeightSeek,
+                WeightFlee = _presetParams.WeightFlee,
+            });
+            _controlPanel.ResetSliders(_presetParams);
         });
         RefreshAll();
     }

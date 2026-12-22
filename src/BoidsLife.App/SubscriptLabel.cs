@@ -2,7 +2,7 @@ using System.Drawing.Text;
 
 namespace BoidsLife.App;
 
-/// <summary>Nhãn hiển thị trọng số dạng "tên w_chỉ-số = giá trị" với w nghiêng và chỉ số dưới thật.</summary>
+/// <summary>Nhãn của một thanh trọng số: "tên w_chỉ-số = giá trị" với w nghiêng, chỉ số dưới thật và vạch giá trị gốc.</summary>
 internal sealed class SubscriptLabel : Control
 {
     private const float SymbolScale = 1.1f;
@@ -29,7 +29,7 @@ internal sealed class SubscriptLabel : Control
         UpdateAccessibleName();
     }
 
-    // Khớp lề mặc định của Label để giữ đủ chiều cao hàng 20 px trong TableLayoutPanel.
+    // Khớp lề mặc định của Label để giữ đủ chiều cao hàng 22 px trong TableLayoutPanel.
     protected override Padding DefaultMargin => new(3, 0, 3, 0);
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -57,7 +57,7 @@ internal sealed class SubscriptLabel : Control
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
         float baseEm = Theme.Bold.SizeInPoints * g.DpiY / 72f;
-        float baseline = Height - LogicalToDeviceUnits(6);
+        float baseline = Height - LogicalToDeviceUnits(8);
         float x = LogicalToDeviceUnits(3);
 
         using StringFormat baseFormat = StringFormat.GenericTypographic;
@@ -79,6 +79,11 @@ internal sealed class SubscriptLabel : Control
         DrawRun(_subscript, SubscriptFont, baseEm * SubscriptDropRatio);
         x += LogicalToDeviceUnits(2);
         DrawRun($" = {_valueText}", Theme.Bold, 0);
+
+        // Vạch ngay trên giữa thanh trượt: vị trí giá trị gốc của kịch bản.
+        int markWidth = LogicalToDeviceUnits(2);
+        int markHeight = LogicalToDeviceUnits(3);
+        g.FillRectangle(Brushes.Black, (Width - markWidth) / 2, Height - markHeight, markWidth, markHeight);
     }
 
     private void UpdateAccessibleName() => AccessibleName = $"{_name} w_{_subscript} = {_valueText}";

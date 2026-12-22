@@ -9,6 +9,7 @@ internal sealed class WorkbenchControlPanel
     private const int SliderNeutral = 50;
     private const int MaxTicksPerFrame = 10;
     private static readonly Font TimingFont = new("Segoe UI", 8.5f);
+    private static readonly Font ResetWeightsFont = new("Segoe UI Semibold", 8.5f);
 
     private readonly List<SliderBinding> _sliders = new();
     private readonly Label _bruteForceTimeLabel;
@@ -24,6 +25,7 @@ internal sealed class WorkbenchControlPanel
         Action pause,
         Action step,
         Action reset,
+        Action resetWeights,
         Action<bool> showVision,
         Action<bool> showGrass)
     {
@@ -36,7 +38,7 @@ internal sealed class WorkbenchControlPanel
         SpeedLabel = new Label { Dock = DockStyle.Fill, Font = Theme.Bold, TextAlign = ContentAlignment.BottomLeft };
         _startButton = CreateButton("▶ START", Theme.Green, "Chạy (Space)", start);
         _pauseButton = CreateButton("❚❚ PAUSE", Theme.Yellow, "Tạm dừng (Space)", pause);
-        Root = Build(step, reset, showVision, showGrass);
+        Root = Build(step, reset, resetWeights, showVision, showGrass);
         Root.Disposed += (_, _) => _toolTip.Dispose();
         SetAlgorithmTimes(null, null);
         WireEvents();
@@ -105,7 +107,7 @@ internal sealed class WorkbenchControlPanel
         }
     }
 
-    private Control Build(Action step, Action reset, Action<bool> showVision, Action<bool> showGrass)
+    private Control Build(Action step, Action reset, Action resetWeights, Action<bool> showVision, Action<bool> showGrass)
     {
         var panel = new BorderPanel { Dock = DockStyle.Fill, BackColor = Theme.Cream, Margin = new Padding(0, 0, 10, 10) };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
@@ -124,11 +126,19 @@ internal sealed class WorkbenchControlPanel
         AddFullRow(table, SpeedLabel, 20);
         AddFullRow(table, SpeedBar, 22);
 
-        // Chừa ô bên phải cho nút bổ sung sau này.
-        AddLeftCellRow(
+        Button resetWeightsButton = CreateButton(
+            "Đặt lại trọng số",
+            Theme.OffWhite,
+            "Đưa năm trọng số về giá trị của kịch bản, giữ nguyên tick và thuật toán.",
+            resetWeights);
+        // Viền mảnh và chữ nhỏ hơn để không cắt dấu trong hàng 30 px.
+        resetWeightsButton.Font = ResetWeightsFont;
+        resetWeightsButton.FlatAppearance.BorderSize = 2;
+        AddPairRow(
             table,
             new Label { Text = "Trọng số con mồi", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft },
-            24);
+            resetWeightsButton,
+            30);
 
         AddSlider(table, "Tách đàn", "s", p => p.WeightSeparation, (p, v) => p with { WeightSeparation = v }, "0");
         AddSlider(table, "Đồng hướng", "a", p => p.WeightAlignment, (p, v) => p with { WeightAlignment = v }, "0.00");
@@ -145,6 +155,9 @@ internal sealed class WorkbenchControlPanel
         AddFullRow(table, new Label { Text = "Thuật toán láng giềng (TB ms/tick)", Font = Theme.Bold, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft }, 20);
         AddFullRow(table, AlgorithmBox, 30);
         AddPairRow(table, _bruteForceTimeLabel, _spatialHashTimeLabel, 18);
+        // Hàng rỗng nhận toàn bộ phần cao dư khi phóng to để các hàng điều khiển dính sát phía trên.
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        table.RowCount = table.RowStyles.Count;
 
         panel.Controls.Add(table);
         return panel;
@@ -184,7 +197,7 @@ internal sealed class WorkbenchControlPanel
             }
         };
         _sliders.Add(binding);
-        AddFullRow(table, label, 20);
+        AddFullRow(table, label, 22);
         AddFullRow(table, bar, 22);
     }
 
@@ -207,13 +220,6 @@ internal sealed class WorkbenchControlPanel
         int row = table.RowStyles.Count;
         table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(height)));
         table.SetColumnSpan(control, Math.Max(1, table.ColumnCount));
-        table.Controls.Add(control, 0, row);
-    }
-
-    private static void AddLeftCellRow(TableLayoutPanel table, Control control, int height)
-    {
-        int row = table.RowStyles.Count;
-        table.RowStyles.Add(new RowStyle(SizeType.Absolute, AppUiScale.Pixels(height)));
         table.Controls.Add(control, 0, row);
     }
 
