@@ -21,6 +21,7 @@ internal static class Theme
     public static readonly Color VisionRing = ColorTranslator.FromHtml("#7E22CE");
     public static readonly Color StatusMuted = ColorTranslator.FromHtml("#5A4A12");
 
+    public static readonly Font Small = new("Segoe UI", 8.5f);
     public static readonly Font Body = new("Segoe UI", 10f);
     public static readonly Font Bold = new("Segoe UI Semibold", 10f);
     public static readonly Font Heading = new("Segoe UI Black", 11f);

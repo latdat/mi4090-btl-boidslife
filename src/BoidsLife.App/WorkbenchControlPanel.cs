@@ -8,7 +8,6 @@ internal sealed class WorkbenchControlPanel
 {
     private const int SliderNeutral = 50;
     private const int MaxTicksPerFrame = 10;
-    private static readonly Font TimingFont = new("Segoe UI", 8.5f);
     private static readonly Font ResetWeightsFont = new("Segoe UI Semibold", 8.5f);
 
     private readonly List<SliderBinding> _sliders = new();
@@ -184,7 +183,7 @@ internal sealed class WorkbenchControlPanel
     private static Label CreateTimeLabel(ContentAlignment textAlign) => new()
     {
         Dock = DockStyle.Fill,
-        Font = TimingFont,
+        Font = Theme.Small,
         TextAlign = textAlign,
         Margin = Padding.Empty,
     };

@@ -18,9 +18,9 @@ internal sealed class WorkbenchForm : Form
     private readonly Label _scenarioDescription = new()
     {
         Dock = DockStyle.Fill,
-        Font = Theme.Body,
+        Font = Theme.Small,
         ForeColor = Color.Black,
-        BackColor = Color.White,
+        BackColor = Theme.Blue,
         TextAlign = ContentAlignment.MiddleLeft,
         AutoEllipsis = true,
         Margin = Padding.Empty,
