@@ -168,7 +168,7 @@ internal sealed class WorkbenchForm : Form
             _selectedId = null;
         }
 
-        _inspector.Refresh(info, _canvas);
+        _inspector.Refresh(info, _canvas, _controller.World.Params);
     }
     private void SelectAtPosition(Vector2D position)
     {
