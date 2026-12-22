@@ -124,10 +124,16 @@ package "BoidsLife.App" as App {
   class "AppUiScale" as A_AppUiScale <<static>>
   class "Theme" as A_Theme <<static>>
   class "BorderPanel" as A_BorderPanel
+  class "SubscriptLabel" as A_SubscriptLabel
+  class "CreatureShapes" as A_CreatureShapes <<static>>
+  class "CreatureSprites" as A_CreatureSprites
   A_CanvasRenderer -[hidden]right-> A_PopulationChartObserver
   A_CanvasRenderer -[hidden]down-> A_Program
   A_Program -[hidden]right-> A_WorkbenchForm
   A_WorkbenchForm -[hidden]right-> A_WorkbenchControlPanel
+  A_AppUiScale -[hidden]down-> A_SubscriptLabel
+  A_SubscriptLabel -[hidden]right-> A_CreatureSprites
+  A_CreatureSprites -[hidden]right-> A_CreatureShapes
   A_Program -[hidden]down-> A_WorkbenchInspector
   A_WorkbenchInspector -[hidden]right-> A_WorkbenchExportActions
   A_WorkbenchExportActions -[hidden]right-> A_WorkbenchLayout
@@ -155,6 +161,7 @@ M_CustomConfigException --|> M_SimulationException
 S_CsvTelemetryLogger ..|> S_ISimulationObserver
 A_CanvasRenderer ..|> S_ISimulationObserver
 A_PopulationChartObserver ..|> S_ISimulationObserver
+A_WorkbenchInspector ..|> S_ISimulationObserver
 
 M_World *-- M_LifeGrid : tạo
 M_World o-- M_INeighborSearch : tiêm

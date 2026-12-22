@@ -41,16 +41,21 @@ skinparam ranksep 6
     + PresetSelected : event Action
     + AlgorithmSelected : event Action<NeighborSearchKind>
     + SliderChanged : event Action<SliderBinding>
-    + WorkbenchControlPanel(start : Action,\n  pause : Action, step : Action, reset : Action,\n  showVision : Action<bool>,\n  showGrass : Action<bool>)
+    + WorkbenchControlPanel(start : Action,\n  pause : Action, step : Action, reset : Action,\n  resetWeights : Action,\n  showVision : Action<bool>,\n  showGrass : Action<bool>)
+    + SetToolTip(control : Control, caption : string) : void
     + SetPresets(names : IEnumerable<string>) : void
     + SetAlgorithm(parameters : SimParams) : void
     + SetAlgorithmTimes(bruteForceMs : double?,\n  spatialHashMs : double?) : void
     + ResetSliders(parameters : SimParams) : void
+    + SetRunning(running : bool) : void
   }
   class "WorkbenchInspector" as A_WorkbenchInspector {
     + View : Label
+    + SelectedId : int?
     + WorkbenchInspector()
-    + Refresh(info : AgentInfo?, canvas : CanvasRenderer) : void
+    + Select(info : AgentInfo?) : void
+    + OnSimulationTick(snapshot : SimSnapshot) : void
+    + Refresh(info : AgentInfo?,\n  canvas : CanvasRenderer,\n  parameters : SimParams) : void
   }
   class "WorkbenchExportActions" as A_WorkbenchExportActions {
     + WorkbenchExportActions(owner : Form,\n  controller : SimulationController,\n  canvas : CanvasRenderer,\n  exportDirectory : string)
@@ -59,7 +64,7 @@ skinparam ranksep 6
     + {static} EnsureDirectory(filePath : string) : void
   }
   class "WorkbenchLayout" as A_WorkbenchLayout <<static>> {
-    + {static} Build(controlPanel : WorkbenchControlPanel,\n  canvas : CanvasRenderer,\n  chart : PopulationChartObserver,\n  inspector : WorkbenchInspector,\n  exports : WorkbenchExportActions,\n  status : Label) : TableLayoutPanel
+    + {static} Build(controlPanel : WorkbenchControlPanel,\n  canvas : CanvasRenderer,\n  scenarioDescription : Label,\n  chart : PopulationChartObserver,\n  inspector : WorkbenchInspector,\n  exports : WorkbenchExportActions,\n  statusLeft : Label,\n  statusRight : Label) : TableLayoutPanel
   }
   class "AppUiScale" as A_AppUiScale <<static>> {
     + {static} Pixels(logicalPixels : int) : int
@@ -67,13 +72,14 @@ skinparam ranksep 6
   class "CanvasRenderer" as A_CanvasRenderer <<control>> {
     + ShowVisionRing : bool
     + ShowGrass : bool
-    + WorldClicked : event Action<Vector2D>
+    + WorldClicked : event Action<Vector2D, double>
+    + OutsideClicked : event Action
     + CanvasRenderer()
     + SelectAgent(id : int?, visionRadius : double) : void
     + OnSimulationTick(snapshot : SimSnapshot) : void
   }
   class "PopulationChartObserver" as A_PopulationChartObserver <<control>> {
-    + PopulationChartObserver()
+    + PopulationChartObserver(sampleEveryTicks : int)
     + OnSimulationTick(snapshot : SimSnapshot) : void
   }
   class "Theme" as A_Theme <<static>> {
@@ -84,7 +90,17 @@ skinparam ranksep 6
     + {static} Cream : Color
     + {static} OffWhite : Color
     + {static} PreyColor : Color
+    + {static} PreyFin : Color
     + {static} PredatorColor : Color
+    + {static} PredatorFin : Color
+    + {static} Water : Color
+    + {static} Grass : Color
+    + {static} GrassCell : Color
+    + {static} GrassBlade : Color
+    + {static} Polarization : Color
+    + {static} VisionRing : Color
+    + {static} StatusMuted : Color
+    + {static} Small : Font
     + {static} Body : Font
     + {static} Bold : Font
     + {static} Heading : Font
@@ -95,14 +111,30 @@ skinparam ranksep 6
   class "BorderPanel" as A_BorderPanel <<control>> {
     + BorderPanel()
   }
+  class "SubscriptLabel" as A_SubscriptLabel <<control>> {
+    + ValueText : string
+    + SubscriptLabel(name : string, subscript : string)
+  }
+  class "CreatureShapes" as A_CreatureShapes <<static>> {
+    + {static} Draw(g : Graphics, kind : AgentKind,\n  center : PointF, length : float,\n  angleDegrees : float, tailBend : float) : void
+    + {static} DrawGrassBlades(g : Graphics,\n  cell : RectangleF) : void
+  }
+  class "CreatureSprites" as A_CreatureSprites <<IDisposable>> {
+    + {static} FishTailBend : float
+    + {static} SharkTailBend : float
+    + CreatureSprites(scale : float, cellSize : SizeF)
+    + {static} ScreenLength(kind : AgentKind, scale : float) : float
+    + DrawAgent(g : Graphics, agent : AgentView,\n  x : float, y : float, tick : int) : void
+    + DrawGrassCell(g : Graphics, smallBrush : Brush,\n  cellBrush : Brush, x : float, y : float) : void
+    + Dispose() : void
+  }
   class "WorkbenchControlPanel.SliderBinding" as A_SliderBinding <<record>> {
-    + Title : string
-    + Label : Label
+    + Label : SubscriptLabel
     + Bar : TrackBar
     + Read : Func<SimParams, double>
     + Write : Func<SimParams, double, SimParams>
     + Format : string
-    + SliderBinding(Title : string, Label : Label,\n  Bar : TrackBar, Read : Func<SimParams, double>,\n  Write : Func<SimParams, double, SimParams>,\n  Format : string)
+    + SliderBinding(Label : SubscriptLabel,\n  Bar : TrackBar, Read : Func<SimParams, double>,\n  Write : Func<SimParams, double, SimParams>,\n  Format : string)
     + UpdateLabel(value : double) : void
   }
 
@@ -113,12 +145,16 @@ skinparam ranksep 6
 A_Program ..> A_WorkbenchForm
 A_CanvasRenderer ..|> S_ISimulationObserver
 A_PopulationChartObserver ..|> S_ISimulationObserver
+A_WorkbenchInspector ..|> S_ISimulationObserver
 A_WorkbenchForm *-- S_SimulationController
 A_WorkbenchForm *-- A_WorkbenchControlPanel
 A_WorkbenchForm *-- A_WorkbenchInspector
 A_WorkbenchForm *-- A_WorkbenchExportActions
 A_WorkbenchForm *-- A_CanvasRenderer
 A_WorkbenchForm *-- A_PopulationChartObserver
+A_WorkbenchControlPanel *-- A_SliderBinding
+A_WorkbenchControlPanel ..> A_SubscriptLabel : tạo nhãn
+A_SliderBinding --> A_SubscriptLabel : nhãn
 A_WorkbenchLayout ..> A_WorkbenchControlPanel : bố trí
 A_WorkbenchLayout ..> A_CanvasRenderer : bố trí
 A_WorkbenchLayout ..> A_PopulationChartObserver : bố trí
@@ -127,7 +163,11 @@ A_WorkbenchLayout ..> A_WorkbenchExportActions : bố trí
 A_WorkbenchExportActions --> S_SimulationController : CSV
 A_WorkbenchExportActions --> A_CanvasRenderer : ảnh chụp PNG
 A_WorkbenchInspector ..> S_AgentInfo : hiển thị
+A_WorkbenchInspector ..> S_SimSnapshot : theo dõi
 A_CanvasRenderer ..> S_SimSnapshot : đọc
+A_CanvasRenderer *-- A_CreatureSprites : bộ đệm sprite
+A_CanvasRenderer ..> A_CreatureShapes : vẽ chú giải
+A_CreatureSprites ..> A_CreatureShapes : tạo sprite
 A_PopulationChartObserver ..> S_SimSnapshot : lấy mẫu
 
 A_Program -[hidden]down-> A_WorkbenchForm
@@ -139,5 +179,8 @@ A_AppUiScale -[hidden]down-> A_BorderPanel
 A_WorkbenchInspector -[hidden]right-> A_WorkbenchExportActions
 A_WorkbenchExportActions -[hidden]right-> A_WorkbenchControlPanel
 A_CanvasRenderer -[hidden]right-> A_PopulationChartObserver
+A_SubscriptLabel -[hidden]right-> A_AppUiScale
+S_SimSnapshot -[hidden]right-> A_CreatureSprites
+A_CreatureSprites -[hidden]down-> A_CreatureShapes
 
 @enduml

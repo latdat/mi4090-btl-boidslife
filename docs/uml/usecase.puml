@@ -37,15 +37,16 @@ note right of UC1
   → SimulationController.LoadPreset()
 end note
 note right of UC2
-  WorkbenchForm.OnSliderChanged() hoặc
-  WorkbenchForm.OnAlgorithmSelected()
+  WorkbenchForm.OnSliderChanged(),
+  OnAlgorithmSelected() hoặc ResetWeights()
   → UpdateParams() → World.ApplyParams()
 end note
 note right of UC3
   START/PAUSE và Space gọi Play()/Pause().
   Timer gọi OnTimerTick() → OnFrame()
   → AdvanceWithinBudget().
-  STEP và phím Right gọi StepTick().
+  STEP và phím Right gọi StepOnce()
+  → Pause() rồi StepTick().
 end note
 note right of UC4
   RESET và phím R gọi
@@ -55,7 +56,10 @@ end note
 note right of UC5
   CanvasRenderer.WorldClicked
   → WorkbenchForm.SelectAtPosition()
-  → SelectAgentAt() → InspectAgent()
+  → SelectAgentAt() → _inspector.Select()
+  (RefreshInspector() gọi InspectAgent()).
+  OutsideClicked hoặc phím Esc
+  gọi ClearSelection().
 end note
 note right of UC6
   WorkbenchExportActions.ExportCsv()

@@ -25,6 +25,7 @@ participant World as world
 participant "CsvTelemetry\nLogger" as csv
 participant "Canvas\nRenderer" as canvas
 participant "Population\nChartObserver" as chart
+participant "Workbench\nInspector" as inspector
 
 alt Timer.Tick (16 ms) → OnTimerTick() → OnFrame()
   form -> controller : AdvanceWithinBudget(\nSpeedBar.Value)
@@ -32,7 +33,7 @@ alt Timer.Tick (16 ms) → OnTimerTick() → OnFrame()
     controller -> budget : Run(\nrequestedTicks,\n_engine.StepTick)
     loop completed < requestedTicks và\n(completed = 0 hoặc\nelapsed < 10 ms)
       budget -> engine : StepTick()
-      ref over engine, chart : StepTick()
+      ref over engine, inspector : StepTick()
     end
     budget --> controller : completed
     controller --> form : completed
@@ -41,9 +42,11 @@ alt Timer.Tick (16 ms) → OnTimerTick() → OnFrame()
   end
   form -> form : RefreshAll()
 else Nút STEP hoặc phím Right
+  form -> controller : Pause()
   form -> controller : StepTick()
   controller -> engine : StepTick()
-  ref over engine, chart : StepTick()
+  ref over engine, inspector : StepTick()
+  form -> form : RefreshAll()
 end
 
 group StepTick()
@@ -64,6 +67,7 @@ group StepTick()
     engine -> csv : OnSimulationTick(snapshot)
     engine -> canvas : OnSimulationTick(snapshot)
     engine -> chart : OnSimulationTick(snapshot)
+    engine -> inspector : OnSimulationTick(snapshot)
   end
 end
 @enduml
