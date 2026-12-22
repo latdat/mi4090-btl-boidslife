@@ -15,6 +15,9 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
     private const int PickRadiusLogicalPixels = 14;
     // Tối thiểu bằng nửa thân cá mập (dài 40 đơn vị thế giới) để bấm trúng đầu/đuôi vẫn chọn được.
     private const double MinPickRadiusWorld = 20;
+    private const float CatchStartRadiusWorld = 8f;
+    private const float CatchEndRadiusWorld = 34f;
+    private const float CatchStrokeWidth = 3f;
 
     private SimSnapshot? _latest;
     private int? _selectedId;
@@ -35,6 +38,9 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool ShowGrass { get; set; } = true;
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public CatchTracker? Catches { get; set; }
 
     public event Action<Vector2D, double>? WorldClicked;
 
@@ -109,6 +115,7 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         g.ResetTransform();
 
         DrawAgents(g, snapshot, sprites, scale, origin);
+        DrawCatches(g, snapshot, scale, origin);
 
         g.ResetClip();
         g.SmoothingMode = SmoothingMode.None;
@@ -267,6 +274,37 @@ internal sealed class CanvasRenderer : Control, ISimulationObserver
         float radius = (float)_selectedVision * scale;
         using var vision = new Pen(Theme.VisionRing, 2f) { DashStyle = DashStyle.Dash };
         g.DrawEllipse(vision, x - radius, y - radius, 2 * radius, 2 * radius);
+    }
+
+    private void DrawCatches(Graphics g, SimSnapshot snapshot, float scale, PointF origin)
+    {
+        if (Catches is null || Catches.Recent.Count == 0)
+        {
+            return;
+        }
+
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        foreach ((Vector2D position, int catchTick) in Catches.Recent)
+        {
+            int age = snapshot.Tick - catchTick;
+            if (age < 0 || age >= CatchTracker.EffectTicks)
+            {
+                continue;
+            }
+
+            float progress = (float)age / CatchTracker.EffectTicks;
+            int alpha = (int)Math.Round(255f * (1f - progress));
+            if (alpha <= 0)
+            {
+                continue;
+            }
+
+            float x = origin.X + (float)position.X * scale;
+            float y = origin.Y + (float)position.Y * scale;
+            float radius = (CatchStartRadiusWorld + (CatchEndRadiusWorld - CatchStartRadiusWorld) * progress) * scale;
+            using var pen = new Pen(Color.FromArgb(alpha, Theme.PredatorColor), CatchStrokeWidth);
+            g.DrawEllipse(pen, x - radius, y - radius, 2 * radius, 2 * radius);
+        }
     }
 
     private void DrawAxisLabels(Graphics g, SimSnapshot snapshot, float scale, PointF origin)

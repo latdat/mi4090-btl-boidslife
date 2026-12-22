@@ -13,6 +13,7 @@ internal sealed class WorkbenchForm : Form
     private readonly SimulationController _controller;
     private readonly CanvasRenderer _canvas = new();
     private readonly PopulationChartObserver _chart;
+    private readonly CatchTracker _catches = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 16 };
     private readonly List<(string Path, string Name)> _presets = new();
     private readonly Label _statusLeft = new()
@@ -59,9 +60,11 @@ internal sealed class WorkbenchForm : Form
         _presetParams = _controller.Scenario.Params;
         _chart = new PopulationChartObserver(config.SampleEveryTicks);
         _inspector = new WorkbenchInspector();
+        _canvas.Catches = _catches;
         _controller.Attach(_canvas);
         _controller.Attach(_chart);
         _controller.Attach(_inspector);
+        _controller.Attach(_catches);
         Text = "Boids & Game of Life Workbench — MI4090";
         ClientSize = new Size(Px(1280), Px(634));
         MinimumSize = new Size(Px(1100), Px(672));
@@ -205,7 +208,7 @@ internal sealed class WorkbenchForm : Form
             ? world.Tick == 0 ? "TẠM DỪNG | Bấm START để chạy" : "TẠM DỪNG"
             : _simulationSlow ? "ĐANG CHẬM" : "ĐANG CHẠY";
         _statusLeft.Text = string.Create(CultureInfo.InvariantCulture,
-            $"{state} | t = {world.Time:0.0} s | Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Cỏ {world.Grid.AliveCount} ô");
+            $"{state} | t = {world.Time:0.0} s | Con mồi {world.Count(AgentKind.Prey)} | Kẻ săn mồi {world.Count(AgentKind.Predator)} | Đã bắt {_catches.Count} | Cỏ {world.Grid.AliveCount} ô");
         _statusRight.Text = string.Create(CultureInfo.InvariantCulture,
             $"Tick {world.Tick:N0} | {_ticksPerSecond} tick/s");
         RefreshInspector();
