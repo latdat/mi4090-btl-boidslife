@@ -130,7 +130,7 @@ internal sealed class WorkbenchControlPanel
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
-        AddFullRow(table, Theme.CreateHeading("BẢNG ĐIỀU KHIỂN", Theme.Purple), 34);
+        AddFullRow(table, Theme.CreateHeading("BẢNG ĐIỀU KHIỂN", Theme.HeadingBlue), 34);
         // Bảng con giữ cột nhãn hẹp hơn cột 50 % của bảng chính.
         var presetRow = new TableLayoutPanel
         {
