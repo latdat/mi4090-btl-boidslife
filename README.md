@@ -1,6 +1,6 @@
 # BoidsLife — Mô phỏng bầy đàn Boids & Conway's Game of Life
 
-Bài tập lớn MI4090 (Lập trình hướng đối tượng), nhánh C: hệ rời rạc. Hệ sinh thái gồm cỏ (lưới Game of Life), con mồi (Boids theo quy tắc Reynolds) và kẻ săn mồi, có tiến hóa gen.
+Bài tập lớn MI4090 (Lập trình hướng đối tượng), nhánh C: hệ rời rạc. Hệ sinh thái gồm cỏ (lưới Game of Life), con mồi (Boids theo quy tắc Reynolds) và kẻ săn mồi; con thừa hưởng gen qua lai ghép và đột biến.
 
 ## Yêu cầu
 
@@ -12,7 +12,7 @@ Bài tập lớn MI4090 (Lập trình hướng đối tượng), nhánh C: hệ 
 ```powershell
 dotnet build BoidsLife.sln -c Release
 dotnet run --project src/BoidsLife.App -c Release
-dotnet test tests/BoidsLife.Tests -c Release                  # 80 test
+dotnet test tests/BoidsLife.Tests -c Release                  # 85 test
 dotnet run --project src/BoidsLife.Bench -c Release -- benchmark 50 bench/benchmark.csv
 dotnet run --project src/BoidsLife.Bench -c Release -- run presets/02_typical.json 12000 1000
 ```
@@ -54,7 +54,7 @@ Phím tắt trong Workbench là `Space` Start/Pause, `→` Step (di chuyển tha
 | `src/BoidsLife.Core/Solver` | `SimulationEngine`, `SimulationController`, `CsvTelemetryLogger`, `HeadlessRunner` |
 | `src/BoidsLife.App` | Windows Forms: `WorkbenchForm`, `WorkbenchControlPanel`, `WorkbenchInspector`, `WorkbenchExportActions`, `WorkbenchLayout`, `WorkbenchSideColumns`, `CanvasToolBar`, `CanvasRenderer`, `CatchTracker`, `PopulationChartObserver`, `CreatureShapes`, `CreatureSprites`, `SubscriptLabel` |
 | `src/BoidsLife.Bench` | Đo hiệu năng và vẽ vết quần thể bằng dòng lệnh |
-| `tests/BoidsLife.Tests` | NUnit, 80 test |
+| `tests/BoidsLife.Tests` | NUnit, 85 test |
 | `presets/` | Năm preset JSON |
 | `bench/` | CSV benchmark mới, benchmark v1 và thông tin máy đo |
 | `docs/` | Fault injection, traceability, test report và screenshots |
@@ -63,7 +63,7 @@ Phụ thuộc một chiều là `Model` ← `Config` ← `Solver` ← `App`. Cor
 
 ## Mô hình toán
 
-- Tách đàn: `F_sep = −Σ (r_j − r_i) / |r_j − r_i|²` với lân cận cùng loài có `d_ij < r_s`.
+- Tách đàn: `F_sep = −Σ (r_j − r_i) / |r_j − r_i|²` với lân cận cùng loài có `d_ij ≤ r_s`.
 - Đồng hướng: `F_align = (1/k) Σ v_j − v_i`. Hướng tâm: `F_coh = (1/k) Σ r_j − r_i`.
 - Tìm thức ăn là vector đơn vị tới mục tiêu gần nhất. Né kẻ săn mồi dùng công thức tách đàn trên các kẻ săn mồi trong tầm nhìn.
 - Gia tốc là tổng lực có trọng số chia cho khối lượng và bị chặn bởi gia tốc tối đa.
@@ -114,9 +114,11 @@ Thông tin CPU, số lõi logic, hệ điều hành, runtime và thời điểm 
 ## Tài liệu và bằng chứng
 
 - [`docs/traceability.md`](docs/traceability.md) — ma trận 20 mục checklist tới test và dòng mã.
-- [`docs/fault-injection.md`](docs/fault-injection.md) — bốn fault injection và kết quả khôi phục.
+- [`docs/fault-injection.md`](docs/fault-injection.md) — mười lỗi chèn thử và các test bắt được.
 - [`docs/convergence.md`](docs/convergence.md) — kiểm chứng hội tụ bậc một của tích phân Euler nửa ẩn.
 - [`docs/strategy-divergence.md`](docs/strategy-divergence.md) — kiểm chứng độ khác biệt giữa các chiến lược tìm láng giềng.
-- [`docs/test-report.txt`](docs/test-report.txt) — kết quả lệnh test Release thực tế với 80/80 pass (7,8000 s, ngày 22/12/2026).
+- [`docs/test-report.txt`](docs/test-report.txt) — kết quả lệnh test Release thực tế với 85/85 pass (2,6064 s, ngày 24/12/2026).
 - [`docs/uml/`](docs/uml/) — sơ đồ UML nguồn PlantUML và PNG.
 - [`docs/screenshots/`](docs/screenshots/) — ảnh typical, reference, stress và bể trống (`04_workbench_empty.png`) được sinh bằng screenshot mode.
+- [`docs/code-review.md`](docs/code-review.md) — rà soát code thừa bằng bộ phân tích.
+- [`docs/ui-stress.md`](docs/ui-stress.md) — đo tốc độ giao diện khi tải nặng.

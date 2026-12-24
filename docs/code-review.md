@@ -43,4 +43,9 @@ Bộ phân tích không xét thành viên `public`. Vì vậy có thêm một l�
 
 - Sau các bản sửa ngày 22/12/2026: lệnh phân tích code thừa ở trên báo 0 cảnh báo, 0 lỗi; `dotnet build BoidsLife.sln -c Release` báo 0 cảnh báo, 0 lỗi; `dotnet test tests/BoidsLife.Tests -c Release` đạt 71/71 test (4,1088 s).
 - Sau đợt cải tiến giao diện (22/12/2026): ba lệnh trên vẫn cho 0 cảnh báo, 0 lỗi và 71/71 test đạt (3,1427 s). Lượt quét tên không phát hiện thành viên thừa mới.
-- Trên commit `4af55f5` (22/12/2026): ba lệnh trên cho 0 cảnh báo, 0 lỗi và 80/80 test đạt (7,8000 s, lưu tại `docs/test-report.txt`).
+- Trên commit `4af55f5` (22/12/2026): ba lệnh trên cho 0 cảnh báo, 0 lỗi và 80/80 test đạt (7,8000 s).
+- Sau khi thêm `CoreRuleTests` (24/12/2026): lệnh phân tích code thừa báo 0 cảnh báo, 0 lỗi; 85/85 test đạt (2,6064 s, lưu tại `docs/test-report.txt`).
+
+## Giới hạn của lượt quét tên
+
+Lượt quét chỉ so tên nên bỏ sót thành viên trùng tên với nơi khác. Rà lại bằng tay ngày 24/12/2026 tìm được bốn chỗ còn thừa, không ảnh hưởng hành vi: `CsvTelemetryLogger.RowCount`, `LifeGrid.Clear()`, `SimulationController.Detach` không có nơi gọi; tùy chọn `WriteIndented` trong `ConfigLoader` không có tác dụng vì lớp này chỉ đọc JSON. Bốn chỗ được giữ nguyên vì mã sản phẩm đã khóa tại `4af55f5`.
