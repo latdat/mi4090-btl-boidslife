@@ -28,9 +28,19 @@ public sealed record Scenario
             throw new InvalidParameterException(nameof(PreyCount), "số lượng cá thể ban đầu không được âm.");
         }
 
-        if (LifeDensity is < 0 or > 1)
+        if ((long)PreyCount + PredatorCount > Params.MaxAgents)
+        {
+            throw new InvalidParameterException(nameof(PreyCount), "tổng số cá thể ban đầu vượt giới hạn MaxAgents.");
+        }
+
+        if (LifeDensity is not (>= 0 and <= 1))
         {
             throw new InvalidParameterException(nameof(LifeDensity), "mật độ cỏ phải thuộc [0, 1].");
+        }
+
+        if (!Enum.IsDefined(LifePattern))
+        {
+            throw new InvalidParameterException(nameof(LifePattern), "không phải mẫu cỏ đã biết.");
         }
     }
 }

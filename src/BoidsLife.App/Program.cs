@@ -40,7 +40,7 @@ internal static class Program
 
             return CaptureScreenshot(form, screenshotPath, args);
         }
-        catch (SimulationException ex)
+        catch (Exception ex) when (ex is SimulationException or IOException or UnauthorizedAccessException or FormatException or OverflowException)
         {
             MessageBox.Show(ex.Message, "Không khởi động được", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;

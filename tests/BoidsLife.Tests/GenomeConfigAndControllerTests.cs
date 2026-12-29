@@ -228,6 +228,16 @@ public class GenomeConfigAndControllerTests
 
         Assert.That(controller.World.Params.WeightSeparation, Is.EqualTo(1234).Within(TestWorlds.Tolerance));
         Assert.That(controller.Scenario.Params.WeightSeparation, Is.EqualTo(1234).Within(TestWorlds.Tolerance));
+
+        // Values outside the model's domain are rejected at every entry point.
+        Assert.Throws<InvalidParameterException>(() => controller.UpdateParams(controller.World.Params with { MoveEnergyCoefficient = -1 }));
+        Assert.Throws<InvalidParameterException>(() => new SimParams { GrassEnergy = double.MaxValue }.Validate());
+        Assert.Throws<InvalidParameterException>(() => new SimParams { PreyReproduceEnergy = 0 }.Validate());
+        Assert.Throws<InvalidParameterException>(() => new SimParams { NeighborSearch = (NeighborSearchKind)7 }.Validate());
+        Assert.Throws<InvalidParameterException>(() => new Scenario { LifePattern = (LifePattern)7 }.Validate());
+        Assert.Throws<InvalidParameterException>(() => new Scenario { LifeDensity = double.NaN }.Validate());
+        Assert.Throws<InvalidParameterException>(() => new Scenario { PreyCount = 3000, PredatorCount = 1 }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => controller.World.StepSimulation(double.NaN));
     }
 
     [Test]

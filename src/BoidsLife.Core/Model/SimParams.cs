@@ -103,7 +103,24 @@ public sealed record SimParams
         Require(MaxAgents > 0, nameof(MaxAgents), "phải dương.");
         Require(LifeStepInterval > 0, nameof(LifeStepInterval), "phải dương.");
         Require(GrassSeedPerStep >= 0, nameof(GrassSeedPerStep), "không được âm.");
+        RequireNotNegative(nameof(PreyBaseEnergyCost), PreyBaseEnergyCost);
+        RequireNotNegative(nameof(PredatorBaseEnergyCost), PredatorBaseEnergyCost);
+        RequireNotNegative(nameof(MoveEnergyCoefficient), MoveEnergyCoefficient);
+        RequireNotNegative(nameof(CatchRadius), CatchRadius);
+        RequireEnergyAmount(nameof(InitialPreyEnergy), InitialPreyEnergy);
+        RequireEnergyAmount(nameof(InitialPredatorEnergy), InitialPredatorEnergy);
+        RequireEnergyAmount(nameof(GrassEnergy), GrassEnergy);
+        RequireEnergyAmount(nameof(CatchEnergy), CatchEnergy);
+        Require(PreyReproduceEnergy > 0, nameof(PreyReproduceEnergy), "phải dương.");
+        Require(PredatorReproduceEnergy > 0, nameof(PredatorReproduceEnergy), "phải dương.");
+        Require(Enum.IsDefined(NeighborSearch), nameof(NeighborSearch), "không phải thuật toán tìm lân cận đã biết.");
     }
+
+    private static void RequireNotNegative(string name, double value) => Require(value >= 0, name, "không được âm.");
+
+    // Upper bound so that adding energy gains can never overflow to Infinity.
+    private static void RequireEnergyAmount(string name, double value) =>
+        Require(value is >= 0 and <= 1e300, name, "phải thuộc [0, 1e300].");
 
     private static void Require(bool condition, string name, string message)
     {

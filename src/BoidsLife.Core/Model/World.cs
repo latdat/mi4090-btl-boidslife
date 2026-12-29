@@ -115,7 +115,7 @@ public sealed class World
     /// <summary>Tiến mô phỏng một bước thời gian dt (giây).</summary>
     public void StepSimulation(double dt)
     {
-        if (dt <= 0)
+        if (!double.IsFinite(dt) || dt <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(dt), dt, "Bước thời gian dt phải dương.");
         }
