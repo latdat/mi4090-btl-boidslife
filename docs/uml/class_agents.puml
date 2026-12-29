@@ -121,7 +121,7 @@ Genome -[hidden]down-> AgentKind
 note bottom of AutonomousAgent
   Lớp cơ sở giữ danh sách hành vi lái có trọng số.
   Boid và Predator hiện thực các phương thức trừu tượng:
-  Update, FindFoodTarget, BaseEnergyCost,
+  Kind, Update, FindFoodTarget, BaseEnergyCost,
   ReproduceThreshold và CreateOffspring.
 end note
 @enduml

@@ -117,7 +117,7 @@ Thông tin CPU, số lõi logic, hệ điều hành, runtime và thời điểm 
 - [`docs/fault-injection.md`](docs/fault-injection.md) — mười lỗi chèn thử và các test bắt được.
 - [`docs/convergence.md`](docs/convergence.md) — kiểm chứng hội tụ bậc một của tích phân Euler nửa ẩn.
 - [`docs/strategy-divergence.md`](docs/strategy-divergence.md) — kiểm chứng độ khác biệt giữa các chiến lược tìm láng giềng.
-- [`docs/test-report.txt`](docs/test-report.txt) — kết quả lệnh test Release thực tế với 85/85 pass (2,6064 s, ngày 24/12/2026).
+- [`docs/test-report.txt`](docs/test-report.txt) — kết quả lệnh test Release thực tế với 85/85 pass (3,1334 s, ngày 29/12/2026).
 - [`docs/uml/`](docs/uml/) — sơ đồ UML nguồn PlantUML và PNG.
 - [`docs/screenshots/`](docs/screenshots/) — ảnh typical, reference, stress và bể trống (`04_workbench_empty.png`) được sinh bằng screenshot mode.
 - [`docs/code-review.md`](docs/code-review.md) — rà soát code thừa bằng bộ phân tích.
